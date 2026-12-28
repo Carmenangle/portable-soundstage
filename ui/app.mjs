@@ -1020,7 +1020,9 @@ function drawTestSong() {
     hearingSamples.forEach((sample) => {
       const option = document.createElement('option');
       option.value = sample.id;
-      option.textContent = sample.title;
+      const range = Number.isFinite(sample.end) && sample.end > sample.start
+        ? ` · ${timeText(sample.start)}–${timeText(sample.end)} · ${sample.cycles > 1 ? `${sample.cycles}轮` : '1轮'}` : '';
+      option.textContent = `${sample.title}${range}`;
       option.selected = guide.sample?.id === sample.id;
       select.append(option);
     });
@@ -1153,7 +1155,10 @@ function endAudition() {
 
 function toggleGuideAudition() {
   if (guide.audition) stopAudition();
-  else void playGuide(guideOptions()[0], true);
+  else {
+    guide.sequenceRound = 0;
+    void playGuide(guideOptions()[0], true);
+  }
 }
 
 function stopAudition() {
@@ -1212,30 +1217,38 @@ function guideOptions() {
 function auditionWindow(option) {
   if (guide.phase === 'space' && Number.isFinite(guide.clipEnd) && guide.clipEnd > testStart) {
     const index = Math.max(0, spaceModes.indexOf(option));
-    const length = (guide.clipEnd - testStart) / 3;
-    return { start: testStart + index * length, length };
+    const cycles = Math.max(1, Number(guide.sample?.cycles) || 1);
+    const length = (guide.clipEnd - testStart) / (spaceModes.length * cycles);
+    const sequenceIndex = (guide.sequenceRound || 0) * spaceModes.length + index;
+    return { start: testStart + sequenceIndex * length, length };
   }
   return { start: testStart, length: Math.min(excerptLength, audio.duration - testStart) };
 }
 
 function advanceAudition() {
   const options = guideOptions();
-  const next = guide.sequential ? options[options.indexOf(guide.preview) + 1] : guide.preview;
-  if (next === undefined) stopAudition();
-  else void playGuide(next, guide.sequential);
+  if (!guide.sequential) { stopAudition(); return; }
+  const nextIndex = options.indexOf(guide.preview) + 1;
+  if (nextIndex < options.length) {
+    void playGuide(options[nextIndex], true);
+    return;
+  }
+  const cycles = Math.max(1, Number(guide.sample?.cycles) || 1);
+  if (guide.phase === 'space' && (guide.sequenceRound || 0) + 1 < cycles) {
+    guide.sequenceRound = (guide.sequenceRound || 0) + 1;
+    void playGuide(options[0], true);
+    return;
+  }
+  stopAudition();
 }
 
 function trackAudition() {
   if (!guide?.ready) return;
   const remaining = Math.min(guide.playbackStart + guide.playbackLength, audio.duration) - audio.currentTime;
   if (remaining <= seekFade + 0.01) {
-    if (guide.sequential && guide.preview === guideOptions().at(-1)) {
-      const signal = playbackRequest.signal;
-      engine.fadeTransport(0, seekFade);
-      setTimeout(() => { if (!signal.aborted) stopAudition(); }, seekFade * 1000);
-    } else {
-      advanceAudition();
-    }
+    const signal = playbackRequest.signal;
+    engine.fadeTransport(0, seekFade);
+    setTimeout(() => { if (!signal.aborted) advanceAudition(); }, seekFade * 1000);
     return;
   }
   updateAuditionProgress();

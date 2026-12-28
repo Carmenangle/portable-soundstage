@@ -205,6 +205,14 @@ async function start() {
     const candidates = [];
     const roots = ['C:\\CloudMusic', 'C:\\CloudMusic\\VipSongsDownload'];
     const visited = new Set();
+    const auditionRanges = new Map([
+      ['Tuxedo - Do It', { start: 159, end: 177, cycles: 1 }],
+      ['Adele - Hello', { start: 67, end: 118, cycles: 2 }],
+      ['Ed Sheeran - What Do I Know', { start: 33, end: 82, cycles: 1 }],
+      ['Hiroyuki Sawano - A Letter', { start: 62, end: 102, cycles: 1 }],
+      ['IU - Blueming', { start: 8, end: 85, cycles: 2 }],
+      ['Jacob Tillberg - Heartless', { start: 22, end: 79, cycles: 2 }],
+    ]);
     async function collect(directory) {
       let entries;
       try { entries = await fs.readdir(directory, { withFileTypes: true }); } catch { return; }
@@ -215,7 +223,9 @@ async function start() {
           const extension = path.extname(entry.name).slice(1).toLowerCase();
           if (!musicTypes.has(extension) || visited.has(filename.toLowerCase())) continue;
           visited.add(filename.toLowerCase());
-          candidates.push({ title: path.basename(entry.name, path.extname(entry.name)), path: filename, start: 0, end: null });
+          const title = path.basename(entry.name, path.extname(entry.name));
+          const range = auditionRanges.get(title) ?? { start: 0, end: null, cycles: 1 };
+          candidates.push({ title, path: filename, ...range });
         }
       }
     }
@@ -230,7 +240,7 @@ async function start() {
         const extension = path.extname(candidate.path).slice(1).toLowerCase();
         const track = { ...candidate, id, type: musicTypes.get(extension) };
         sampleTracks.set(id, track);
-        result.push({ id, title: candidate.title, url: `/tracks/${id}`, start: candidate.start, end: candidate.end });
+        result.push({ id, title: candidate.title, url: `/tracks/${id}`, start: candidate.start, end: candidate.end, cycles: candidate.cycles });
       } catch {
         // A sample is optional when its local file is absent.
       }
