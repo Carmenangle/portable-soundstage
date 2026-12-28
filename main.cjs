@@ -202,13 +202,25 @@ async function start() {
   });
   ipcMain.handle('music:samples', async (event) => {
     if (!mainFrame(event)) return [];
-    const candidates = [
-      { title: 'Do It', path: 'C:\\CloudMusic\\VipSongsDownload\\Tuxedo - Do It.mp3', start: 159, end: 177 },
-      { title: 'Heartless', path: 'C:\\CloudMusic\\Jacob Tillberg - Heartless.flac', start: 22, end: 40 },
-      { title: 'Hello', path: 'C:\\CloudMusic\\VipSongsDownload\\Adele - Hello.mp3', start: 91, end: 117 },
-      { title: 'What Do I Know?', path: 'C:\\CloudMusic\\Ed Sheeran - What Do I Know.flac', start: 33, end: 67 },
-      { title: 'A Letter', path: 'C:\\CloudMusic\\Hiroyuki Sawano - A Letter.flac', start: 62, end: 102 },
-    ];
+    const candidates = [];
+    const roots = ['C:\\CloudMusic', 'C:\\CloudMusic\\VipSongsDownload'];
+    const visited = new Set();
+    async function collect(directory) {
+      let entries;
+      try { entries = await fs.readdir(directory, { withFileTypes: true }); } catch { return; }
+      for (const entry of entries) {
+        const filename = path.join(directory, entry.name);
+        if (entry.isDirectory()) await collect(filename);
+        else {
+          const extension = path.extname(entry.name).slice(1).toLowerCase();
+          if (!musicTypes.has(extension) || visited.has(filename.toLowerCase())) continue;
+          visited.add(filename.toLowerCase());
+          candidates.push({ title: path.basename(entry.name, path.extname(entry.name)), path: filename, start: 0, end: null });
+        }
+      }
+    }
+    for (const root of roots) await collect(root);
+    candidates.sort((left, right) => left.title.localeCompare(right.title, 'zh-CN'));
     const result = [];
     for (const candidate of candidates) {
       try {

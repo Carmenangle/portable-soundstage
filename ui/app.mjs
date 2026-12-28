@@ -13,6 +13,7 @@ const compareDialog = element('compare-dialog');
 const demoTrack = { title: '内置试听', url: window.mobileSoundstage ? 'assets/demo.wav' : '/tracks/demo' };
 const excerptLength = 6;
 const eqGains = [0, 5, -10];
+const guideEqIndexes = Object.freeze([0, 2, 3, 4, 6, 7, 9, 11]);
 const spaceModes = Object.keys(modes);
 const seekFade = 0.028;
 let testTrack = demoTrack;
@@ -43,6 +44,7 @@ let sendingAudio;
 let hearingSamples = [];
 let hrtfLoadToken = 0;
 const lastSpatialMode = new Map();
+const currentGuideEqIndex = () => guide?.eqBandIndexes?.[guide.band] ?? guide?.band ?? 0;
 
 try {
   const loaded = await window.desktop.loadSettings();
@@ -455,7 +457,7 @@ function describeSound() {
       hearing: [0, 0, 0], hearingByEar: [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] };
   } else if (guide?.phase === 'eq') {
     const choice = guide.audition ? guide.preview : guide.choice;
-    const candidate = guide.draft.eq.map((band, index) => index === guide.band && choice !== null
+    const candidate = guide.draft.eq.map((band, index) => index === currentGuideEqIndex() && choice !== null
       ? eqChoice(band, choice) : band);
     result = { profile: { ...guide.draft, eq: candidate, mode: 'off' }, balance: guide.balance,
       balanceOverrides: guide.balanceOverrides, hearingByEar: guide.hearingByEar,
@@ -1011,14 +1013,14 @@ function drawTestSong() {
   const actions = document.createElement('div');
   actions.className = 'test-song-actions';
   actions.append(button('选择歌曲', 'button secondary', () => void chooseTestSong()));
-  if (guide.phase === 'space' && hearingSamples.length) {
+  if (hearingSamples.length) {
     const select = document.createElement('select');
     select.className = 'test-sample-select';
     select.setAttribute('aria-label', '选择听感测试歌曲');
     hearingSamples.forEach((sample) => {
       const option = document.createElement('option');
       option.value = sample.id;
-      option.textContent = `${sample.title} · ${timeText(sample.start)}–${timeText(sample.end)}`;
+      option.textContent = sample.title;
       option.selected = guide.sample?.id === sample.id;
       select.append(option);
     });
@@ -1072,7 +1074,7 @@ function drawTestSong() {
     slider.onchange = () => selectStart(slider.valueAsNumber);
     input.onchange = () => selectStart(input.valueAsNumber);
     label.append(input, guide.phase === 'space' && guide.sample
-      ? ' 秒开始，片段三等分对应三个状态' : ' 秒开始，每档最多 6 秒');
+      ? ' 秒开始，连续比较三个状态' : ' 秒开始，每档试听 6 秒');
     section.append(label, timeline);
   }
   if (fromApp.disabled) fromApp.title = '先在主界面启用 Windows 系统音效';
@@ -1109,7 +1111,7 @@ function openGuide(phase, full = false) {
   }
   const draft = structuredClone(profile());
   draft.eq.sort((a, b) => a.hz - b.hz);
-  guide = { phase, full, band: 0, choice: null, draft, balance: [...settings.balance],
+  guide = { phase, full, band: 0, eqBandIndexes: [...guideEqIndexes], choice: null, draft, balance: [...settings.balance],
     balanceOverrides: [...settings.balanceOverrides], hearingByEar: structuredClone(settings.hearingByEar),
     audition: false, source: 'local' };
   if (phase === 'balance') {
@@ -1182,11 +1184,12 @@ function nextPhase(phase) {
 }
 
 function advanceEq(store) {
-  const band = guide.draft.eq[guide.band];
+  const index = currentGuideEqIndex();
+  const band = guide.draft.eq[index];
   if (store && guide.choice !== null) {
-    guide.draft.eq[guide.band] = eqChoice(band, guide.choice);
+    guide.draft.eq[index] = eqChoice(band, guide.choice);
   }
-  if (guide.band === guide.draft.eq.length - 1) {
+  if (guide.band === guide.eqBandIndexes.length - 1) {
     nextPhase(guide.full ? 'space' : 'save');
     return;
   }
@@ -1195,7 +1198,7 @@ function advanceEq(store) {
 
 function moveGuideBand(offset) {
   endAudition();
-  guide.band += offset;
+  guide.band = bounded(guide.band + offset, 0, guide.eqBandIndexes.length - 1, guide.band);
   guide.choice = null;
   guide.match = undefined;
   drawGuide();
@@ -1262,7 +1265,7 @@ async function playGuide(option, sequential = false) {
     }
     if (guide.matching) {
       const match = await engine.matchChoices(testTrack.url, testStart, excerptLength,
-        guide.draft.eq, guide.band, effectiveBalanceGains(guide)).catch(() => null);
+        guide.draft.eq, currentGuideEqIndex(), effectiveBalanceGains(guide)).catch(() => null);
       if (signal.aborted) return;
       guide.match = match;
       guide.matching = false;
@@ -1903,7 +1906,7 @@ function drawGuide() {
   content.replaceChildren();
   const phase = guide.phase;
   element('wizard-step').textContent = {
-    intro: '听感测试', balance: '全局设置', eq: `参数均衡器 · ${guide.band + 1} / ${guide.draft.eq.length}`,
+    intro: '听感测试', balance: '全局设置', eq: `参数均衡器 · ${guide.band + 1} / ${guide.eqBandIndexes.length}`,
     space: '方案声场', save: '方案存档',
   }[phase];
   const title = document.createElement('h2');
@@ -1933,9 +1936,9 @@ function drawGuide() {
 
   if (phase === 'intro') {
     title.textContent = '开始设置你的听感';
-    hint.textContent = '依次试听左右耳平衡、八段 EQ 和声场。完成后另存一套方案。';
+    hint.textContent = '依次试听八段 EQ 和声场。左右耳平衡可单独打开，不会插入这个向导。';
     action('跳过向导', finishGuide);
-    action('开始', () => nextPhase('balance'), true);
+    action('开始', () => nextPhase('eq'), true);
   }
 
   if (phase === 'balance') {
@@ -1943,7 +1946,8 @@ function drawGuide() {
   }
 
   if (phase === 'eq') {
-    const band = guide.draft.eq[guide.band];
+    const index = currentGuideEqIndex();
+    const band = guide.draft.eq[index];
     title.textContent = `${band.hz} Hz`;
     const [material, boost, cut] = materialHint(band.hz);
     hint.textContent = material;
@@ -1952,8 +1956,8 @@ function drawGuide() {
     center.textContent = '中心频率 Hz';
     const hz = document.createElement('input');
     hz.type = 'number';
-    hz.min = guide.draft.eq[guide.band - 1]?.hz ?? frequencyRange[0];
-    hz.max = guide.draft.eq[guide.band + 1]?.hz ?? frequencyRange[1];
+    hz.min = guide.draft.eq[guide.eqBandIndexes[guide.band - 1]]?.hz ?? frequencyRange[0];
+    hz.max = guide.draft.eq[guide.eqBandIndexes[guide.band + 1]]?.hz ?? frequencyRange[1];
     hz.value = band.hz;
     hz.onchange = () => {
       band.hz = Math.round(bounded(hz.valueAsNumber, Number(hz.min), Number(hz.max), band.hz));
@@ -1986,8 +1990,8 @@ function drawGuide() {
   if (phase === 'space') {
     title.textContent = '选择声场';
     hint.textContent = guide.sample
-      ? '当前片段会三等分，依次对应三个声场状态。听完后选择更舒服的一种。'
-      : '选择一段有居中主体、两侧有乐器的歌，比较伴奏是否展开、主体位置是否稳定。';
+      ? '从已下载歌曲中选择同一首歌，依次比较三个声场状态。'
+      : '选择一首有居中主体、两侧有乐器的歌曲，比较伴奏是否展开、主体位置是否稳定。';
     const choices = document.createElement('div');
     choices.className = 'audition-options';
     for (const [index, [mode, { label, description }]] of Object.entries(modes).entries()) {
@@ -2000,7 +2004,7 @@ function drawGuide() {
 
   if (phase === 'save') {
     title.textContent = '保存测试方案';
-    hint.textContent = '当前测试的 EQ 和声场会另存一套。左右耳平衡仍由所有方案共用。';
+    hint.textContent = '当前测试的八段 EQ 和声场会另存一套。左右耳平衡可从主界面单独设置。';
     const label = document.createElement('label');
     label.htmlFor = 'guide-name';
     label.textContent = '方案名称';
