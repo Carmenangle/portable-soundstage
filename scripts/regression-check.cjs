@@ -1,0 +1,95 @@
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { SystemAudio } = require('../system-audio.cjs');
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+function readWavHeader(filename) {
+  const data = fs.readFileSync(filename);
+  return {
+    channels: data.readUInt16LE(22),
+    rate: data.readUInt32LE(24),
+    bits: data.readUInt16LE(34),
+  };
+}
+
+(async () => {
+  const dsp = await import('../ui/dsp.mjs');
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'portable-soundstage-regression-'));
+  fs.writeFileSync(path.join(temp, 'config.txt'), 'Preamp: 0 dB\n', 'utf8');
+  const system = new SystemAudio(dsp);
+  system.installation = { config: temp, install: temp };
+  system.installed = true;
+  system.connected = true;
+
+  const profile = {
+    id: 'regression',
+    mode: 'custom',
+    eq: [
+      { hz: 30, gain: -1.2, q: 2 },
+      { hz: 60, gain: 0, q: 2 },
+      { hz: 180, gain: 1.3, q: 2 },
+      { hz: 450, gain: 1.9, q: 2 },
+      { hz: 800, gain: 0, q: 2 },
+      { hz: 1000, gain: 0, q: 2 },
+      { hz: 1500, gain: 0, q: 2 },
+      { hz: 3000, gain: 0, q: 2 },
+      { hz: 4000, gain: 0, q: 2 },
+      { hz: 6000, gain: 0, q: 2 },
+      { hz: 8000, gain: 0, q: 2 },
+      { hz: 15000, gain: 0, q: 2 },
+    ],
+    spatial: {
+      width: 0,
+      room: 0.25,
+      itdMs: 0,
+      ild: [0, 0, 0],
+      reflectionDelayMs: 17,
+      reflectionGain: 0,
+      crossfeed: 0.3,
+      crossfeedDelayMs: 0.33,
+      headShadowHz: 2200,
+      sideGainDb: 0,
+      hrtf: {
+        enabled: true,
+        path: path.resolve('assets/default-hrtf.sofa'),
+        preset: 'sadie-ii-d1-ku100',
+        azimuthDeg: 30,
+        elevationDeg: 0,
+        mix: 0.85,
+      },
+    },
+  };
+
+  await system.apply(profile, [0, 0, 0, 0, 0, 0], 0);
+  const config = fs.readFileSync(path.join(temp, 'soundstage-controls.txt'), 'utf8');
+  assert(config.includes('Copy: HRTFLL=L'), 'HRTF input copy missing');
+  assert(config.includes('soundstage-hrtf-left-48000.wav'), 'left HRTF convolution missing');
+  assert(config.includes('soundstage-hrtf-right-48000.wav'), 'right HRTF convolution missing');
+  assert(!config.includes('SSTMID='), 'obsolete side matrix remains');
+  assert(config.includes('Copy: L=0.75*L+0.25*SSTDL+0.075*SSTXL'), 'room matrix missing');
+
+  for (const rate of [32000, 44100, 48000, 96000, 192000]) {
+    for (const prefix of ['soundstage-room-direct', 'soundstage-room-cross', 'soundstage-hrtf-left', 'soundstage-hrtf-right']) {
+      const header = readWavHeader(path.join(temp, `${prefix}-${rate}.wav`));
+      assert(header.channels === 2, `${prefix}-${rate} is not stereo`);
+      assert(header.rate === rate, `${prefix}-${rate} has wrong sample rate`);
+      assert(header.bits === 32, `${prefix}-${rate} is not float32 WAV`);
+    }
+  }
+
+  const hrtfData = await import('../hrtf.cjs').then(({ loadSofa }) => loadSofa(path.resolve('assets/default-hrtf.sofa'), 30, 0));
+  for (const [left, right] of [[0, 1], [2, 3]]) {
+    const energy = hrtfData.impulses[left].reduce((sum, value) => sum + value * value, 0)
+      + hrtfData.impulses[right].reduce((sum, value) => sum + value * value, 0);
+    assert(Math.abs(energy - 1.6) < 0.02, `HRTF pair energy is not calibrated: ${energy}`);
+  }
+
+  console.log('portable soundstage regression checks passed');
+})().catch((error) => {
+  console.error(error.stack || error.message);
+  process.exitCode = 1;
+});

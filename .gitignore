@@ -1,0 +1,17 @@
+node_modules/
+dist/
+android/build/
+android/debug.keystore
+android/app/src/main/assets/
+android/libs/*
+!android/libs/commons-compress-1.26.2.jar
+!android/libs/commons-io-2.13.0.jar
+!android/libs/junrar-7.5.5.jar
+!android/libs/slf4j-api-1.7.36.jar
+!android/libs/xz-1.9.jar
+_7z-test/
+试听样例/
+adb-temp/
+android-*.png
+netease-*.png
+*.log

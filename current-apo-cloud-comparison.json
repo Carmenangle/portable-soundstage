@@ -1,0 +1,35 @@
+[
+  {
+    "song": "shape of you.wav",
+    "alignmentSec": -0.025,
+    "capturedRmsDbfs": -10.382571160144252,
+    "referenceRmsDbfs": -10.38257458193187,
+    "spectralCosine": 0.8770089596509933,
+    "correlation": -0.07368883542011351,
+    "sideErrorDb": 6.596657219997647,
+    "processedSideDb": -12.970017783181637,
+    "referenceSideDb": -19.566675003179284
+  },
+  {
+    "song": "hello.wav",
+    "alignmentSec": -0.525,
+    "capturedRmsDbfs": -19.324517308622767,
+    "referenceRmsDbfs": -19.250338703315016,
+    "spectralCosine": -0.09855661075562239,
+    "correlation": -0.0003664780893738333,
+    "sideErrorDb": 16.779818419040915,
+    "processedSideDb": -0.20190623921950523,
+    "referenceSideDb": -16.98172465826042
+  },
+  {
+    "song": "closer.wav",
+    "alignmentSec": 1.1833333333333333,
+    "capturedRmsDbfs": -12.06809916345379,
+    "referenceRmsDbfs": -11.993917051243823,
+    "spectralCosine": 0.31341391801834106,
+    "correlation": 0.0016511779663354008,
+    "sideErrorDb": 10.994033876375719,
+    "processedSideDb": -0.20202368980698077,
+    "referenceSideDb": -11.196057566182699
+  }
+]

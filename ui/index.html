@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <title>portable soundstage</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="identity"><div class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><strong>portable soundstage</strong></div>
+    <div class="top-actions"><button id="balance-open" class="button quiet">左右耳平衡</button><button id="compare-open" class="button quiet">参考对比</button><button id="guide-open" class="button primary">测试听感</button></div>
+  </header>
+
+  <main class="workspace">
+    <nav class="rail" aria-label="功能导航">
+      <button class="nav-button" data-page="effects" aria-controls="effects-page" aria-current="page"><span class="nav-symbol equalizer-symbol" aria-hidden="true"></span>音效</button>
+      <button class="nav-button" data-page="space" aria-controls="space-page"><span class="nav-symbol space-symbol" aria-hidden="true">◎</span>虚拟声道</button>
+    </nav>
+
+    <div class="main-panel">
+      <section class="card system-card">
+        <div><h2>Windows 系统音效</h2><p id="system-status" role="status">正在检测 Equalizer APO…</p></div>
+        <div class="card-actions">
+          <button id="system-install" class="button secondary" hidden>下载 Equalizer APO</button>
+          <button id="system-device" class="button secondary" hidden>选择输出设备</button>
+          <button id="system-refresh" class="button quiet">重新检测</button>
+          <button id="system-toggle" class="button primary" disabled>启用系统音效</button>
+        </div>
+      </section>
+      <section id="effects-page" class="effects-layout" aria-label="音效">
+        <section class="card library">
+          <div class="library-heading">
+            <div><span class="category">当前方案</span><h1 id="profile-title">原声</h1></div>
+            <button id="new-profile" class="small-icon" aria-label="新建方案" title="新建方案">＋</button>
+          </div>
+          <div class="profile-heading"><h2>我的方案</h2><div class="profile-actions"><button id="new-profile-visible" type="button" class="button secondary">新建方案</button><button id="rename-profile-visible" type="button" class="button quiet">重命名当前</button><button id="delete-profile-visible" type="button" class="button quiet">删除当前</button></div></div>
+          <div id="profiles" class="profile-list"></div>
+        </section>
+        <div class="editor">
+          <section class="card equalizer">
+            <div class="card-heading">
+              <h2>参数均衡器</h2>
+              <div class="card-actions"><button id="eq-guide" class="button primary">逐段试听</button><button id="reset-eq" class="button secondary">重置</button></div>
+            </div>
+            <div class="eq-controls">
+              <div class="eq-labels" aria-hidden="true">
+                <span>频段</span><span>频率 · Hz</span>
+                <div class="gain-axis"><span>+10 dB</span><span>0 dB</span><span>−15 dB</span></div>
+                <span>增益 · dB</span><span>Q 值</span>
+              </div>
+              <div id="bands" class="bands"></div>
+            </div>
+          </section>
+          <section class="card curve-card">
+            <div class="card-heading">
+              <h2>EQ 响应曲线</h2>
+              <div class="panel-actions"><button id="rename" class="button quiet">重命名</button><button id="duplicate" class="button secondary">另存为</button><button id="remove" class="button quiet">删除</button></div>
+            </div>
+            <div class="eq-plot"><canvas id="eq-chart" aria-label="当前 EQ 频响曲线"></canvas></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="space-page" class="card space-card" aria-labelledby="space-title" hidden>
+        <div class="space-heading">
+          <div><h1 id="space-title">虚拟声道</h1><p>双耳立体声</p></div>
+          <div class="card-actions">
+            <button id="space-toggle" class="space-toggle" type="button" role="switch" aria-label="虚拟声道" aria-checked="false"><span id="space-toggle-label">未开启</span><i aria-hidden="true"></i></button>
+            <button id="compare" class="button secondary" aria-pressed="false">旁通当前方案</button>
+          </div>
+        </div>
+        <div class="space-layout">
+          <div id="modes" class="modes"></div>
+          <div id="space-visual" class="space-visual" data-mode="off">
+            <div class="space-orbit" aria-hidden="true"><div class="orbit-inner"></div><div class="headphones"></div></div>
+            <div class="space-caption"><strong id="space-name"></strong><span id="space-description"></span></div>
+          </div>
+        </div>
+        <div class="strength"><label for="amount">空间强度</label><input id="amount" type="range" min="0" max="100" aria-label="空间强度" /><output id="amount-read"></output></div>
+        <section id="hrtf-controls" class="hrtf-controls" hidden aria-label="HRTF 参数">
+          <div class="hrtf-heading"><strong>HRTF 参数</strong><span>控制直达声、头影和交叉馈送</span></div>
+          <div class="hrtf-file"><span id="hrtf-file-name">未加载 SOFA 文件</span><div><button id="hrtf-default" type="button" class="button secondary">使用 SADIE II KU100</button><button id="hrtf-kemar" type="button" class="button secondary">使用 SADIE II KEMAR</button><button id="hrtf-generic" type="button" class="button secondary">使用通用 HRTF</button><button id="hrtf-open" type="button" class="button secondary">导入 SOFA</button></div></div>
+          <label class="hrtf-check"><input id="hrtf-enabled" type="checkbox" />启用 SOFA HRTF</label>
+          <label>水平角度 <output id="hrtf-azimuth-read"></output><input id="hrtf-azimuth" type="range" min="0" max="90" step="1" /></label>
+          <label>垂直角度 <output id="hrtf-elevation-read"></output><input id="hrtf-elevation" type="range" min="-45" max="90" step="1" /></label>
+          <label>HRTF 混合比例 <output id="hrtf-mix-read"></output><input id="hrtf-mix" type="range" min="0" max="100" step="1" /></label>
+          <label>交叉馈送 <output id="crossfeed-read"></output><input id="crossfeed" type="range" min="0" max="45" step="1" /></label>
+          <label>头影截止频率 <output id="head-shadow-read"></output><input id="head-shadow" type="range" min="800" max="6000" step="50" /></label>
+          <label>交叉馈送延迟 <output id="crossfeed-delay-read"></output><input id="crossfeed-delay" type="range" min="0.1" max="1.5" step="0.01" /></label>
+          <label>早期反射比例 <output id="reflection-gain-read"></output><input id="reflection-gain" type="range" min="0" max="35" step="1" /></label>
+        </section>
+      </section>
+
+      <section class="card meters">
+        <div class="card-heading"><div><h2>试听分析</h2><p id="meter-caption">播放试听片段时显示读数</p></div><button id="reset-meter" class="button quiet">重置响度</button></div>
+        <div class="monitor">
+          <div class="monitor-panel">
+            <h3>响度 <small>LUFS</small></h3>
+            <div class="meter-row"><span>短期</span><span id="loud-s">—</span></div>
+            <div class="meter-row"><span>综合</span><span id="loud-i">—</span></div>
+            <div class="meter-row"><span>瞬时</span><span id="loud-m">—</span></div>
+            <div class="meter-row"><span>最大瞬时</span><span id="loud-max">—</span></div>
+            <div class="meter-row"><span>响度范围 LRA</span><span id="loud-lra">—</span></div>
+            <label class="meter-target">目标 <select id="loudness-target"><option value="-14">-14 LUFS</option><option value="-16">-16 LUFS</option><option value="-18">-18 LUFS</option><option value="-23">-23 LUFS</option></select><small id="loud-target-delta">—</small></label>
+            <div class="meter-sub">电平 <small>dBFS</small></div>
+            <div class="level-row"><b>L</b><span class="bar"><i id="level-l"></i></span><span id="rms-l">—</span><span id="peak-l">—</span></div>
+            <div class="level-row"><b>R</b><span class="bar"><i id="level-r"></i></span><span id="rms-r">—</span><span id="peak-r">—</span></div>
+            <div class="level-labels">RMS / 峰值</div>
+            <div class="meter-row"><span>最大真峰值 dBTP</span><span id="true-peak">—</span></div>
+          </div>
+          <div class="monitor-panel"><h3>立体声 <small id="correlation">—</small></h3><div class="scope-tabs"><button data-scope-mode="polar" class="active">Polar Sample</button><button data-scope-mode="level">Polar Level</button><button data-scope-mode="lissajous">Lissajous</button></div><canvas id="scope" aria-label="左右声道立体声矢量图"></canvas></div>
+          <div class="monitor-panel spectrum-wrap"><h3>频谱 <small>Hz</small></h3><canvas id="spectrum" aria-label="输出频谱"></canvas></div>
+          <div class="monitor-panel spectrogram-wrap"><h3>频谱图 <small>时间 / Hz</small></h3><canvas id="spectrogram" aria-label="随时间变化的频谱图"></canvas></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="transport">
+    <div class="now"><div class="album" aria-hidden="true">♫</div><div class="track-info"><strong id="test-track-title">内置试听</strong><span id="test-track-sub">用于检查当前方案</span></div><button id="choose-test-song" class="button secondary">选择歌曲</button></div>
+    <div class="playback">
+      <div class="transport-buttons"><button id="play" class="play" aria-label="播放">▶</button></div>
+      <div class="seek"><span id="elapsed">0:00</span><input id="seek" aria-label="播放进度" type="range" min="0" max="1000" value="0" /><span id="duration">0:00</span></div>
+    </div>
+    <div class="volume"><label for="volume">试听音量</label><input id="volume" aria-label="试听音量" type="range" min="0" max="100" /><output id="volume-read"></output></div>
+  </footer>
+  <p id="notice" class="notice" role="status" hidden></p>
+  <audio id="audio" preload="metadata"></audio>
+
+  <dialog id="wizard" aria-labelledby="guide-title">
+    <div class="dialog-inner">
+      <div class="dialog-top"><span id="wizard-step" class="category"></span><button id="guide-close" class="small-icon" aria-label="关闭测试">×</button></div>
+      <p id="wizard-notice" class="wizard-notice" role="status" hidden></p>
+      <div id="wizard-content"></div>
+    </div>
+  </dialog>
+
+  <dialog id="name-dialog">
+    <form id="name-form" class="dialog-inner">
+      <h2 id="name-heading">方案名称</h2>
+      <label for="profile-name">名称</label>
+      <input id="profile-name" maxlength="40" required autocomplete="off" />
+      <div class="dialog-buttons"><button id="name-cancel" type="button" class="button secondary">取消</button><button class="button primary" type="submit">保存</button></div>
+    </form>
+  </dialog>
+  <dialog id="compare-dialog">
+    <form id="compare-form" class="dialog-inner">
+      <div class="dialog-top"><span class="category">参考分析</span><button id="compare-close" type="button" class="small-icon" aria-label="关闭参考对比">×</button></div>
+      <h2>让普通音源靠近云视听听感</h2>
+      <p>每组必须是一份云视听参考音源和一份普通音源。分组数量代表参与汇总的歌曲对数，每组时长代表每首歌取样的连续时长，取样段数代表在歌曲不同位置重复取样后再平均。</p>
+      <div id="compare-groups"></div>
+      <button id="compare-add-group" type="button" class="button secondary">＋ 添加分析组</button>
+      <div class="compare-zip-actions"><button id="compare-reference-zip" type="button" class="button secondary">导入参考压缩包</button><button id="compare-normal-zip" type="button" class="button secondary">导入普通压缩包</button></div>
+      <div id="compare-match-preview" class="compare-match-preview" aria-live="polite"></div>
+      <div class="compare-timing"><label>每组取样时长（秒）<input id="compare-seconds" type="number" min="30" max="180" step="1" value="30" /></label><label>每组取样段数<input id="compare-segments" type="number" min="1" max="8" step="1" value="3" /></label></div>
+      <label class="compare-auto"><input id="compare-full-track" type="checkbox" checked />使用对齐后的整首共同音频</label>
+      <label class="compare-auto"><input id="compare-auto-align" type="checkbox" checked /> 自动对齐音乐轴</label>
+      <p id="compare-status" class="compare-status" role="status"></p>
+      <section id="compare-result" class="compare-result" hidden></section>
+      <label id="compare-include-eq" class="compare-auto" hidden><input type="checkbox" checked />同时应用参考分析出的 EQ</label>
+      <label id="compare-include-hrtf" class="compare-auto" hidden><input type="checkbox" />同时应用 HRTF 参数</label>
+      <div class="dialog-buttons"><button id="compare-analyze" type="button" class="button primary">开始分析</button><button id="compare-apply" type="button" class="button secondary" hidden>应用到当前方案</button><button id="compare-save" type="button" class="button secondary" hidden>另存为新方案</button></div>
+    </form>
+  </dialog>
+  <script src="mobile-hrtf-data.js"></script>
+  <script src="jsfive-browser.js"></script>
+  <script src="mobile-bridge.js"></script>
+  <script type="module" src="app.mjs"></script>
+</body>
+</html>
