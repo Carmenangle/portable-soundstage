@@ -260,11 +260,11 @@ dialog::backdrop { background: #23345167 }
 #audition-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 22px }
 .audition-deck { min-width: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #f9fbff }
 .turntable {
-  position: relative; display: grid; place-items: center; height: clamp(182px, 35vh, 268px); overflow: hidden;
+  position: relative; display: grid; place-items: center; height: clamp(240px, 42vh, 360px); overflow: visible;
   background: radial-gradient(ellipse at 30% 85%, #764a3a, transparent 70%), linear-gradient(125deg, #48302c, #242023 77%);
 }
 .record {
-  width: auto; height: 87%; aspect-ratio: 1; display: grid; place-items: center; position: relative; border-radius: 50%;
+  width: auto; height: 78%; aspect-ratio: 1; display: grid; place-items: center; position: relative; border-radius: 50%;
   border: 1px solid #080809; isolation: isolate;
   background: conic-gradient(from 18deg, #90909933, #000b 22%, #36394144 40%, #ddd2 51%, #000a 70%, #0004 86%, #90909933),
     repeating-radial-gradient(circle, #171718 0 1px, #222224 1.6px, #101011 2.6px);
