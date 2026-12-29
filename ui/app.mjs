@@ -14,6 +14,16 @@ const demoTrack = { title: '内置试听', url: window.mobileSoundstage ? 'asset
 const excerptLength = 6;
 const eqGains = [0, 5, -10];
 const guideEqIndexes = Object.freeze([0, 2, 3, 4, 6, 7, 9, 11]);
+const eqAuditionTitles = Object.freeze([
+  'Tuxedo - Do It',
+  'Jacob Tillberg - Heartless',
+  'Adele - Hello',
+  'Ed Sheeran - What Do I Know',
+  'Hiroyuki Sawano - A Letter',
+  'IU - Blueming',
+  'SawanoHiroyuki[nZk],瑞葵(mizuki) - Avid',
+  '宇多田ヒカル - One Last Kiss',
+]);
 const spaceModes = Object.keys(modes);
 const seekFade = 0.028;
 let testTrack = demoTrack;
@@ -46,6 +56,10 @@ let hrtfLoadToken = 0;
 const lastSpatialMode = new Map();
 const currentGuideEqIndex = () => guide?.eqBandIndexes?.[guide.band] ?? guide?.band ?? 0;
 function defaultGuideSample() { return hearingSamples.find((item) => item.title === 'Tuxedo - Do It') ?? hearingSamples[0] ?? null; }
+function eqGuideSample() {
+  const title = eqAuditionTitles[guide?.band] ?? eqAuditionTitles[0];
+  return hearingSamples.find((item) => item.title === title) ?? defaultGuideSample();
+}
 function applyGuideSample(sample) {
   if (!sample) return false;
   guide.sample = sample; guide.clipEnd = sample.end; testTrack = sample; testStart = sample.start;
@@ -462,7 +476,7 @@ function describeSound() {
       balance: balanceFrequencies.map(() => 0), balanceOverrides: [],
       hearing: [0, 0, 0], hearingByEar: [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] };
   } else if (guide?.phase === 'eq') {
-    const choice = guide.audition ? guide.preview : guide.choice;
+    const choice = guide.choice ?? guide.preview;
     const candidate = guide.draft.eq.map((band, index) => index === currentGuideEqIndex() && choice !== null
       ? eqChoice(band, choice) : band);
     result = { profile: { ...guide.draft, eq: candidate, mode: 'off' }, balance: guide.balance,
@@ -1189,7 +1203,8 @@ function nextPhase(phase) {
   endAudition();
   guide.match = undefined;
   guide.phase = phase;
-  if ((phase === 'eq' || phase === 'space') && !guide.sample) applyGuideSample(defaultGuideSample());
+  if (phase === 'eq') applyGuideSample(eqGuideSample());
+  else if (phase === 'space' && !guide.sample) applyGuideSample(defaultGuideSample());
   if (phase === 'balance') guide.calibration = startBalance(guide.balance, settings.volume, guide.hearingByEar);
   drawGuide();
   activeSound();
@@ -1213,8 +1228,13 @@ function moveGuideBand(offset) {
   guide.band = bounded(guide.band + offset, 0, guide.eqBandIndexes.length - 1, guide.band);
   guide.choice = null;
   guide.match = undefined;
+  if (guide.phase === 'eq') applyGuideSample(eqGuideSample());
   drawGuide();
   activeSound();
+  if (guide.autoAdvance && guide.phase === 'eq') {
+    guide.sequenceRound = 0;
+    setTimeout(() => { if (guide?.phase === 'eq') void playGuide(guideOptions()[0], false); }, 0);
+  }
 }
 
 function guideOptions() {
@@ -1316,7 +1336,10 @@ async function playGuide(option, sequential = false) {
 
 function auditionOption(value, title, detail, mark) {
   const option = button('', 'audition-option', () => {
-    if (guide.phase === 'eq') guide.choice = value;
+    if (guide.phase === 'eq') {
+      guide.choice = value;
+      guide.preview = value;
+    }
     else guide.draft.mode = value;
     updateGuidePlayback();
     if (guide.phase === 'eq' && guide.audition) activeSound();
