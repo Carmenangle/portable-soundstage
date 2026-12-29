@@ -1162,6 +1162,7 @@ function endAudition() {
 function toggleGuideAudition() {
   if (guide.audition) stopAudition();
   else {
+    guide.autoAdvance = true;
     guide.sequenceRound = 0;
     void playGuide(guideOptions()[0], true);
   }
@@ -1212,6 +1213,9 @@ function guideOptions() {
 }
 
 function auditionWindow(option) {
+  if (guide.phase === 'eq' && Number.isFinite(guide.clipEnd) && guide.clipEnd > testStart) {
+    return { start: testStart, length: guide.clipEnd - testStart };
+  }
   if (guide.phase === 'space' && Number.isFinite(guide.clipEnd) && guide.clipEnd > testStart) {
     const index = Math.max(0, spaceModes.indexOf(option));
     const cycles = Math.max(1, Number(guide.sample?.cycles) || 1);
@@ -1237,12 +1241,11 @@ function advanceAudition() {
     return;
   }
   if (guide.phase === 'eq' && guide.autoAdvance) {
-    guide.choice ??= 0;
-    advanceEq(true);
-    if (guide?.phase === 'eq') {
-      guide.sequenceRound = 0;
-      setTimeout(() => { if (guide?.phase === 'eq') void playGuide(guideOptions()[0], true); }, 0);
-    }
+    guide.autoAdvance = false;
+    guide.choice = null;
+    endAudition();
+    drawGuide();
+    activeSound();
     return;
   }
   stopAudition();
