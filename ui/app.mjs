@@ -1159,12 +1159,21 @@ function endAudition() {
   guide.matching = false;
 }
 
+function finishAuditionAtEnd() {
+  playbackRequest?.abort();
+  cancelAnimationFrame(auditionFrame);
+  engine.fadeTransport(0);
+  audio.pause();
+  guide.audition = false;
+  guide.ready = false;
+  guide.matching = false;
+}
+
 function toggleGuideAudition() {
   if (guide.audition) stopAudition();
   else {
-    guide.autoAdvance = true;
     guide.sequenceRound = 0;
-    void playGuide(guideOptions()[0], true);
+    void playGuide(guideOptions()[0], guide.phase === 'space');
   }
 }
 
@@ -1228,6 +1237,12 @@ function auditionWindow(option) {
 
 function advanceAudition() {
   const options = guideOptions();
+  if (guide.phase === 'eq') {
+    finishAuditionAtEnd();
+    drawGuide();
+    activeSound();
+    return;
+  }
   if (!guide.sequential) { stopAudition(); return; }
   const nextIndex = options.indexOf(guide.preview) + 1;
   if (nextIndex < options.length) {
@@ -1238,14 +1253,6 @@ function advanceAudition() {
   if (guide.phase === 'space' && (guide.sequenceRound || 0) + 1 < cycles) {
     guide.sequenceRound = (guide.sequenceRound || 0) + 1;
     void playGuide(options[0], true);
-    return;
-  }
-  if (guide.phase === 'eq' && guide.autoAdvance) {
-    guide.autoAdvance = false;
-    guide.choice = null;
-    endAudition();
-    drawGuide();
-    activeSound();
     return;
   }
   stopAudition();
@@ -1266,7 +1273,9 @@ function trackAudition() {
 
 async function playGuide(option, sequential = false) {
   if (guide.source === 'external' || !(audio.duration > 0 && Number.isFinite(audio.duration))) return;
-  const window = auditionWindow(option);
+  const window = guide.phase === 'eq'
+    ? { start: 0, length: audio.duration }
+    : auditionWindow(option);
   const signal = beginPlaybackRequest();
   cancelAnimationFrame(auditionFrame);
   if (!guide.audition) guide.previousTime = audio.currentTime;
@@ -1285,7 +1294,7 @@ async function playGuide(option, sequential = false) {
       if (!signal.aborted) stopAudition();
       return;
     }
-    if (guide.matching) {
+    if (guide.matching && guide.phase === 'eq') {
       const match = await engine.matchChoices(testTrack.url, testStart, excerptLength,
         guide.draft.eq, currentGuideEqIndex(), effectiveBalanceGains(guide)).catch(() => null);
       if (signal.aborted) return;
@@ -1310,7 +1319,8 @@ function auditionOption(value, title, detail, mark) {
     if (guide.phase === 'eq') guide.choice = value;
     else guide.draft.mode = value;
     updateGuidePlayback();
-    if (guide.source === 'local' && audio.duration > 0) void playGuide(value);
+    if (guide.phase === 'eq' && guide.audition) activeSound();
+    else if (guide.source === 'local' && audio.duration > 0) void playGuide(value);
     else activeSound();
   });
   option.dataset.option = value;
@@ -1961,7 +1971,6 @@ function drawGuide() {
     hint.textContent = '依次试听八段 EQ 和声场。左右耳平衡可单独打开，不会插入这个向导。';
     action('跳过向导', finishGuide);
     action('开始', () => {
-      guide.autoAdvance = true;
       nextPhase('eq');
       guide.sequenceRound = 0;
       setTimeout(() => { if (guide?.phase === 'eq') void playGuide(guideOptions()[0], true); }, 0);
@@ -2009,11 +2018,9 @@ function drawGuide() {
       auditionOption(-10, '-10 dB · 削减', `${cut} · Q 2`, '−'),
     );
     details.append(choices);
-    if (!guide.autoAdvance) {
-      if (guide.band > 0) action('上一段', () => moveGuideBand(-1));
-      action('跳过此段', () => advanceEq(false));
-      action('确认并继续', () => advanceEq(true), true);
-    }
+    if (guide.band > 0) action('上一段', () => moveGuideBand(-1));
+    action('跳过此段', () => advanceEq(false));
+    action('确认并继续', () => advanceEq(true), true);
   }
 
   if (phase === 'space') {
