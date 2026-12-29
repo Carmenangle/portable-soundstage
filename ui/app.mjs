@@ -2009,7 +2009,8 @@ function drawGuide() {
     const band = guide.draft.eq[index];
     title.textContent = `${band.hz} Hz`;
     const [material, boost, cut] = materialHint(band.hz);
-    hint.textContent = material;
+    hint.textContent = '';
+    hint.hidden = true;
     const center = document.createElement('label');
     center.className = 'guide-frequency';
     center.textContent = '中心频率 Hz';
@@ -2023,7 +2024,8 @@ function drawGuide() {
       hz.value = band.hz;
       title.textContent = `${band.hz} Hz`;
       const [material, boost, cut] = materialHint(band.hz);
-      hint.textContent = material;
+      hint.textContent = '';
+      hint.hidden = true;
       guide.match = undefined;
       details.querySelector('.audition-option[data-option="5"] small').textContent =
         `${boost} · Q ${eqChoice(band, 5).q}`;
