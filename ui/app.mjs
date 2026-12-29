@@ -45,6 +45,12 @@ let hearingSamples = [];
 let hrtfLoadToken = 0;
 const lastSpatialMode = new Map();
 const currentGuideEqIndex = () => guide?.eqBandIndexes?.[guide.band] ?? guide?.band ?? 0;
+function defaultGuideSample() { return hearingSamples.find((item) => item.title === 'Tuxedo - Do It') ?? hearingSamples[0] ?? null; }
+function applyGuideSample(sample) {
+  if (!sample) return false;
+  guide.sample = sample; guide.clipEnd = sample.end; testTrack = sample; testStart = sample.start;
+  audio.pause(); audio.src = sample.url; engine.resetMeter(); return true;
+}
 
 try {
   const loaded = await window.desktop.loadSettings();
@@ -1012,8 +1018,7 @@ function drawTestSong() {
   selected.title = selected.textContent;
   const actions = document.createElement('div');
   actions.className = 'test-song-actions';
-  actions.append(button('选择歌曲', 'button secondary', () => void chooseTestSong()));
-  if (hearingSamples.length) {
+  if (guide.phase === 'space' && hearingSamples.length) {
     const select = document.createElement('select');
     select.className = 'test-sample-select';
     select.setAttribute('aria-label', '选择听感测试歌曲');
@@ -1044,7 +1049,7 @@ function drawTestSong() {
   fromApp.disabled = !systemStatus.connected && !external;
   actions.append(fromApp);
   section.append(title, selected, actions);
-  if (!external) {
+  if (!external && guide.phase === 'space') {
     const label = document.createElement('label');
     label.className = 'test-start';
     label.textContent = '从第 ';
@@ -1113,9 +1118,10 @@ function openGuide(phase, full = false) {
   }
   const draft = structuredClone(profile());
   draft.eq.sort((a, b) => a.hz - b.hz);
-  guide = { phase, full, band: 0, eqBandIndexes: [...guideEqIndexes], choice: null, draft, balance: [...settings.balance],
+  guide = { phase, full, autoAdvance: phase === 'eq' || full, band: 0, eqBandIndexes: [...guideEqIndexes], choice: null, draft, balance: [...settings.balance],
     balanceOverrides: [...settings.balanceOverrides], hearingByEar: structuredClone(settings.hearingByEar),
     audition: false, source: 'local' };
+  if (phase === 'eq' || phase === 'space') applyGuideSample(defaultGuideSample());
   if (phase === 'balance') {
     guide.calibration = startBalance(guide.balance, settings.volume, guide.hearingByEar);
     if (!full) guide.calibration.phase = 'saved';
@@ -1173,16 +1179,7 @@ function nextPhase(phase) {
   endAudition();
   guide.match = undefined;
   guide.phase = phase;
-  if (phase === 'space' && hearingSamples.length && !guide.sample) {
-    const sample = hearingSamples[0];
-    guide.sample = sample;
-    guide.clipEnd = sample.end;
-    testTrack = sample;
-    testStart = sample.start;
-    audio.pause();
-    audio.src = sample.url;
-    engine.resetMeter();
-  }
+  if ((phase === 'eq' || phase === 'space') && !guide.sample) applyGuideSample(defaultGuideSample());
   if (phase === 'balance') guide.calibration = startBalance(guide.balance, settings.volume, guide.hearingByEar);
   drawGuide();
   activeSound();
@@ -1237,6 +1234,15 @@ function advanceAudition() {
   if (guide.phase === 'space' && (guide.sequenceRound || 0) + 1 < cycles) {
     guide.sequenceRound = (guide.sequenceRound || 0) + 1;
     void playGuide(options[0], true);
+    return;
+  }
+  if (guide.phase === 'eq' && guide.autoAdvance) {
+    guide.choice ??= 0;
+    advanceEq(true);
+    if (guide?.phase === 'eq') {
+      guide.sequenceRound = 0;
+      setTimeout(() => { if (guide?.phase === 'eq') void playGuide(guideOptions()[0], true); }, 0);
+    }
     return;
   }
   stopAudition();
@@ -1951,7 +1957,12 @@ function drawGuide() {
     title.textContent = '开始设置你的听感';
     hint.textContent = '依次试听八段 EQ 和声场。左右耳平衡可单独打开，不会插入这个向导。';
     action('跳过向导', finishGuide);
-    action('开始', () => nextPhase('eq'), true);
+    action('开始', () => {
+      guide.autoAdvance = true;
+      nextPhase('eq');
+      guide.sequenceRound = 0;
+      setTimeout(() => { if (guide?.phase === 'eq') void playGuide(guideOptions()[0], true); }, 0);
+    }, true);
   }
 
   if (phase === 'balance') {
@@ -1995,9 +2006,11 @@ function drawGuide() {
       auditionOption(-10, '-10 dB · 削减', `${cut} · Q 2`, '−'),
     );
     details.append(choices);
-    if (guide.band > 0) action('上一段', () => moveGuideBand(-1));
-    action('跳过此段', () => advanceEq(false));
-    action('确认并继续', () => advanceEq(true), true);
+    if (!guide.autoAdvance) {
+      if (guide.band > 0) action('上一段', () => moveGuideBand(-1));
+      action('跳过此段', () => advanceEq(false));
+      action('确认并继续', () => advanceEq(true), true);
+    }
   }
 
   if (phase === 'space') {
