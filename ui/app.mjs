@@ -755,9 +755,10 @@ function renderMode() {
   if (hrtfFile) hrtfFile.textContent = hrtfSettings.name || '未加载 SOFA 文件';
   const hrtfEnabled = element('hrtf-enabled');
   if (hrtfEnabled) {
-    hrtfEnabled.disabled = !hrtfSettings.path;
-    hrtfEnabled.checked = Boolean(hrtfSettings.path) && hrtfSettings.enabled === true;
-    if (!hrtfSettings.path) hrtfSettings.enabled = false;
+    const hasHrtfSource = Boolean(hrtfSettings.path || hrtfSettings.preset);
+    hrtfEnabled.disabled = !hasHrtfSource;
+    hrtfEnabled.checked = hasHrtfSource && hrtfSettings.enabled === true;
+    if (!hasHrtfSource) hrtfSettings.enabled = false;
   }
   for (const [id, key, format] of [
     ['hrtf-azimuth', 'azimuthDeg', (value) => `${Math.round(value)}°`],

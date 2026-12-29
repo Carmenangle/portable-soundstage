@@ -30,9 +30,37 @@ export function normalizeEQ(bands) {
 
 function defaultProfiles() {
   return [
-    { id: 'original', name: '原声', eq: neutralEQ(), mode: 'off', amount: 0.55 },
-    { id: 'wide', name: '宽声场 · 人声居中', eq: neutralEQ(), mode: 'wide', amount: 0.55 },
-    { id: 'front', name: '前方听音', eq: neutralEQ(), mode: 'front', amount: 0.65 },
+    {
+      id: 'dao2',
+      name: '大奥2',
+      eq: frequencies.map((hz) => ({
+        hz,
+        gain: ({ 30: -1.2, 60: -0.8, 180: 1.3, 450: 1.9 })[hz] ?? 0,
+        q: 2,
+      })),
+      mode: 'custom',
+      amount: 0.25,
+      spatial: {
+        width: -0.2163076487,
+        room: 0.2546505211,
+        itdMs: 0.0020833333,
+        ild: [-0.6330860794, -1.1444025532, -0.8121986611],
+        reflectionDelayMs: 16.9604166667,
+        reflectionGain: 0,
+        crossfeed: 0.5768203965,
+        crossfeedDelayMs: 0.33,
+        headShadowHz: 2200,
+        sideGainDb: -0.4326152974,
+        hrtf: {
+          enabled: true,
+          preset: 'sadie-ii-d1-ku100',
+          name: 'SADIE II KU100',
+          azimuthDeg: 30,
+          elevationDeg: 0,
+          mix: 0.85,
+        },
+      },
+    },
   ];
 }
 
