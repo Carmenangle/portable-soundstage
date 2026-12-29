@@ -479,8 +479,9 @@ function describeSound() {
     const choice = guide.choice ?? guide.preview;
     const candidate = guide.draft.eq.map((band, index) => index === currentGuideEqIndex() && choice !== null
       ? eqChoice(band, choice) : band);
-    result = { profile: { ...guide.draft, eq: candidate, mode: 'off' }, balance: guide.balance,
-      balanceOverrides: guide.balanceOverrides, hearingByEar: guide.hearingByEar,
+    result = { profile: { ...guide.draft, eq: candidate, mode: 'off' },
+      balance: balanceFrequencies.map(() => 0), balanceOverrides: [],
+      hearingByEar: [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]],
       previewGain: guide.audition ? guide.match?.[choice] ?? 0 : 0 };
   } else if (['space', 'save'].includes(guide?.phase)) {
     const mode = guide.audition ? guide.preview : guide.draft.mode;
@@ -498,9 +499,9 @@ function activeSound() {
     previewGain: render.previewGain,
     hearing: render.hearing,
     hearingByEar: render.hearingByEar,
-    passthrough: systemStatus.connected,
+    passthrough: systemStatus.connected && !(wizard.open && guide?.phase === 'eq'),
   });
-  if (systemStatus.connected) {
+  if (systemStatus.connected && !(wizard.open && guide?.phase === 'eq')) {
     pendingAudio = structuredClone(render);
     sendingAudio ??= sendSystemAudio();
   }
@@ -2024,8 +2025,8 @@ function drawGuide() {
     center.textContent = '中心频率 Hz';
     const hz = document.createElement('input');
     hz.type = 'number';
-    hz.min = guide.draft.eq[guide.eqBandIndexes[guide.band - 1]]?.hz ?? frequencyRange[0];
-    hz.max = guide.draft.eq[guide.eqBandIndexes[guide.band + 1]]?.hz ?? frequencyRange[1];
+    hz.min = frequencyRange[0];
+    hz.max = frequencyRange[1];
     hz.value = band.hz;
     hz.onchange = () => {
       band.hz = Math.round(bounded(hz.valueAsNumber, Number(hz.min), Number(hz.max), band.hz));
