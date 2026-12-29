@@ -281,6 +281,7 @@ dialog::backdrop { background: #23345167 }
   box-shadow: 0 0 0 3px #0b0b0b;
 }
 .record-center span { transform: translateY(-45%); font: inherit; opacity: .85 }
+.record-center img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block }
 .tonearm {
   position: absolute; top: 7%; right: 13%; width: 9px; height: 60%; transform: rotate(16deg); transform-origin: top;
   border-radius: 6px; background: linear-gradient(90deg, #757172, #e7dfd5 43%, #a29a96 64%, #4c4949);

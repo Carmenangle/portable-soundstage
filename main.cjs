@@ -32,6 +32,8 @@ let tray;
 let demo;
 const comparisonTracks = new Map();
 const sampleTracks = new Map();
+const coverTracks = new Map();
+let metadataModule;
 const musicTypes = new Map([
   ['mp3', 'audio/mpeg'], ['wav', 'audio/wav'], ['flac', 'audio/flac'],
   ['m4a', 'audio/mp4'], ['mp4', 'audio/mp4'], ['aac', 'audio/aac'], ['ogg', 'audio/ogg'], ['opus', 'audio/ogg'],
@@ -94,6 +96,26 @@ async function serveTrack(request, id) {
     });
   } catch {
     return new Response(null, { status: 404 });
+  }
+}
+
+async function serveCover(request, id) {
+  const cover = coverTracks.get(id);
+  if (!cover) return new Response(null, { status: 404 });
+  return new Response(cover.data, { status: 200, headers: { 'Content-Type': cover.type, 'Cache-Control': 'no-store' } });
+}
+
+async function extractCover(filename) {
+  try {
+    metadataModule ??= await import('music-metadata');
+    const metadata = await metadataModule.parseFile(filename, { skipCovers: false });
+    const picture = metadata.common.picture?.[0];
+    if (!picture?.data?.length) return '';
+    const id = randomUUID();
+    coverTracks.set(id, { data: Buffer.from(picture.data), type: picture.format || 'image/jpeg' });
+    return `/covers/${id}`;
+  } catch {
+    return '';
   }
 }
 
@@ -164,6 +186,7 @@ async function start() {
     const url = new URL(request.url);
     if (url.host !== 'app') return new Response(null, { status: 404 });
     if (url.pathname === '/tracks/demo') return serveDemo(request);
+    if (url.pathname.startsWith('/covers/')) return serveCover(request, url.pathname.slice(8));
     if (url.pathname.startsWith('/tracks/')) return serveTrack(request, url.pathname.slice(8));
     const name = url.pathname.slice(1);
     if (!allowedAssets.has(name)) return new Response(null, { status: 404 });
@@ -198,7 +221,7 @@ async function start() {
     if (!musicTypes.has(extension)) throw new Error('不支持此音频格式');
     const id = randomUUID();
     selectedTrack = { id, path: filename, type: musicTypes.get(extension) };
-    return { title: path.basename(filename, path.extname(filename)), url: `/tracks/${id}` };
+    return { title: path.basename(filename, path.extname(filename)), url: `/tracks/${id}`, coverUrl: await extractCover(filename) };
   });
   ipcMain.handle('music:samples', async (event) => {
     if (!mainFrame(event)) return [];
@@ -240,7 +263,8 @@ async function start() {
         const extension = path.extname(candidate.path).slice(1).toLowerCase();
         const track = { ...candidate, id, type: musicTypes.get(extension) };
         sampleTracks.set(id, track);
-        result.push({ id, title: candidate.title, url: `/tracks/${id}`, start: candidate.start, end: candidate.end, cycles: candidate.cycles });
+        result.push({ id, title: candidate.title, url: `/tracks/${id}`, start: candidate.start, end: candidate.end, cycles: candidate.cycles,
+          coverUrl: await extractCover(candidate.path) });
       } catch {
         // A sample is optional when its local file is absent.
       }

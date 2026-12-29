@@ -62,7 +62,7 @@ function eqGuideSample() {
 }
 function applyGuideSample(sample) {
   if (!sample) return false;
-  guide.sample = sample; guide.clipEnd = sample.end; testTrack = sample; testStart = sample.start;
+  guide.sample = sample; guide.coverUrl = sample.coverUrl || ''; guide.clipEnd = sample.end; testTrack = sample; testStart = sample.start;
   audio.pause(); audio.src = sample.url; engine.resetMeter(); return true;
 }
 
@@ -934,6 +934,7 @@ function changeTestTrack(track, start = 0, end = null) {
   if (guide) {
     guide.sample = hearingSamples.find((item) => item.id === track.id) ?? null;
     guide.clipEnd = Number.isFinite(end) ? end : null;
+    guide.coverUrl = track.coverUrl || '';
   }
   audio.pause();
   audio.src = track.url;
@@ -1374,9 +1375,16 @@ function drawAuditionDeck() {
   record.className = 'record';
   const center = document.createElement('div');
   center.className = 'record-center';
-  const label = document.createElement('span');
-  label.textContent = '♫';
-  center.append(label);
+  if (guide.coverUrl) {
+    const cover = document.createElement('img');
+    cover.src = guide.coverUrl;
+    cover.alt = `${testTrack.title} 专辑封面`;
+    center.append(cover);
+  } else {
+    const label = document.createElement('span');
+    label.textContent = '♫';
+    center.append(label);
+  }
   record.append(center);
   const arm = document.createElement('div');
   arm.className = 'tonearm';
