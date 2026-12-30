@@ -74,6 +74,7 @@ export function normalizeSettings(input = {}) {
     const id = typeof profile?.id === 'string' ? profile.id.slice(0, 80) : '';
     if (!id || seen.has(id)) continue;
     seen.add(id);
+    const hrtfPreset = typeof profile.spatial?.hrtf?.preset === 'string' ? profile.spatial.hrtf.preset : '';
     profiles.push({
       id,
       name: typeof profile.name === 'string' ? profile.name.trim().slice(0, 40) || '未命名方案' : '未命名方案',
@@ -93,12 +94,13 @@ export function normalizeSettings(input = {}) {
         sideGainDb: bounded(profile.spatial?.sideGainDb, -6, 6, 0),
         hrtf: {
           enabled: profile.spatial?.hrtf?.enabled === true,
-          preset: typeof profile.spatial?.hrtf?.preset === 'string' ? profile.spatial.hrtf.preset : '',
-          path: typeof profile.spatial?.hrtf?.path === 'string' ? profile.spatial.hrtf.path : '',
+          preset: hrtfPreset,
+          path: hrtfPreset ? '' : (typeof profile.spatial?.hrtf?.path === 'string' ? profile.spatial.hrtf.path : ''),
           name: typeof profile.spatial?.hrtf?.name === 'string' ? profile.spatial.hrtf.name : '',
           azimuthDeg: bounded(profile.spatial?.hrtf?.azimuthDeg, 0, 90, 30),
           elevationDeg: bounded(profile.spatial?.hrtf?.elevationDeg, -45, 90, 0),
           mix: bounded(profile.spatial?.hrtf?.mix, 0, 1, 0.85),
+          compensation: normalizeEQ(profile.spatial?.hrtf?.compensation),
         },
       },
     });

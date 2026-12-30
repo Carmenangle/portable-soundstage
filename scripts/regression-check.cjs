@@ -55,7 +55,7 @@ function readWavHeader(filename) {
       sideGainDb: 0,
       hrtf: {
         enabled: true,
-        path: path.resolve('assets/default-hrtf.sofa'),
+        path: '',
         preset: 'sadie-ii-d1-ku100',
         azimuthDeg: 30,
         elevationDeg: 0,
@@ -69,6 +69,7 @@ function readWavHeader(filename) {
   assert(config.includes('Copy: HRTFLL=L'), 'HRTF input copy missing');
   assert(config.includes('soundstage-hrtf-left-48000.wav'), 'left HRTF convolution missing');
   assert(config.includes('soundstage-hrtf-right-48000.wav'), 'right HRTF convolution missing');
+  assert(config.includes('Filter: ON PK Fc 800 Hz'), 'HRTF compensation missing');
   assert(!config.includes('SSTMID='), 'obsolete side matrix remains');
   assert(config.includes('Copy: L=0.75*L+0.25*SSTDL+0.075*SSTXL'), 'room matrix missing');
 
@@ -82,6 +83,8 @@ function readWavHeader(filename) {
   }
 
   const hrtfData = await import('../hrtf.cjs').then(({ loadSofa }) => loadSofa(path.resolve('assets/default-hrtf.sofa'), 30, 0));
+  assert(hrtfData.compensation?.length === 12, 'HRTF compensation bands missing');
+  assert(hrtfData.compensation.every((band) => Math.abs(band.gain) <= 2.5 && band.q === 0.7), 'HRTF compensation is outside safe bounds');
   for (const [left, right] of [[0, 1], [2, 3]]) {
     const energy = hrtfData.impulses[left].reduce((sum, value) => sum + value * value, 0)
       + hrtfData.impulses[right].reduce((sum, value) => sum + value * value, 0);

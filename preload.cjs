@@ -14,7 +14,7 @@ contextBridge.exposeInMainWorld('desktop', {
   defaultHrtf: () => ipcRenderer.invoke('hrtf:default'),
   hrtfPreset: (preset) => ipcRenderer.invoke('hrtf:preset', preset),
   inspectHrtf: (filePath) => ipcRenderer.invoke('hrtf:inspect', filePath),
-  loadHrtf: (filePath, azimuth, elevation) => ipcRenderer.invoke('hrtf:load', filePath, azimuth, elevation),
+  loadHrtf: (filePath, azimuth, elevation, mix) => ipcRenderer.invoke('hrtf:load', filePath, azimuth, elevation, mix),
   systemStatus: () => ipcRenderer.invoke('system:status'),
   toggleSystem: (enabled) => ipcRenderer.invoke('system:toggle', enabled),
   applySystem: (render) => ipcRenderer.invoke('system:apply', render),

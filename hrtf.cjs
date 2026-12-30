@@ -2,6 +2,7 @@ const fs = require('node:fs/promises');
 
 const parsedFiles = new Map();
 let hdf5Promise;
+const compensationFrequencies = [30, 60, 180, 450, 800, 1000, 1500, 3000, 4000, 6000, 8000, 15000];
 
 function finite(value, fallback = 0) {
   return Number.isFinite(Number(value)) ? Number(value) : fallback;
@@ -74,6 +75,35 @@ function trimImpulse(values, maxLength = 1024) {
   return input.slice(0, length);
 }
 
+function responseMagnitude(impulse, frequency, sampleRate) {
+  let real = 0;
+  let imaginary = 0;
+  const phase = 2 * Math.PI * frequency / sampleRate;
+  for (let index = 0; index < impulse.length; index++) {
+    const angle = phase * index;
+    real += impulse[index] * Math.cos(angle);
+    imaginary -= impulse[index] * Math.sin(angle);
+  }
+  return Math.sqrt(real ** 2 + imaginary ** 2);
+}
+
+function hrtfCompensation(impulses, sampleRate, mix = 0.85) {
+  const amount = Math.min(1, Math.max(0, finite(mix, 0.85)));
+  const response = compensationFrequencies.map((frequency) => {
+    const powers = impulses.map((impulse) => responseMagnitude(impulse, frequency, sampleRate) ** 2);
+    const magnitude = Math.sqrt(powers.reduce((sum, value) => sum + value, 0) / Math.max(1, powers.length));
+    const mixedMagnitude = (1 - amount) + amount * magnitude;
+    return 20 * Math.log10(Math.max(1e-8, mixedMagnitude));
+  });
+  const anchorValues = response.slice(3, 9).sort((left, right) => left - right);
+  const anchor = (anchorValues[2] + anchorValues[3]) / 2;
+  return compensationFrequencies.map((hz, index) => ({
+    hz,
+    gain: Number(Math.min(2.5, Math.max(-2.5, (anchor - response[index]) * 0.5)).toFixed(2)),
+    q: 0.7,
+  }));
+}
+
 function arrayBufferFromBuffer(buffer) {
   return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
 }
@@ -134,7 +164,7 @@ async function inspectSofa(filename) {
   };
 }
 
-async function loadSofa(filename, azimuth = 30, elevation = 0) {
+async function loadSofa(filename, azimuth = 30, elevation = 0, mix = 0.85) {
   const parsed = await parseSofa(filename, true);
   const angle = Math.min(90, Math.max(0, finite(azimuth, 30)));
   const leftMeasurement = nearestPosition(parsed.directions, -angle, elevation);
@@ -155,6 +185,7 @@ async function loadSofa(filename, azimuth = 30, elevation = 0) {
     leftDirection: parsed.directions[leftMeasurement],
     rightDirection: parsed.directions[rightMeasurement],
     impulses: normalized,
+    compensation: hrtfCompensation(normalized, parsed.sampleRate, mix),
   };
 }
 

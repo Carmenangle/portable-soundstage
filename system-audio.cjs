@@ -10,6 +10,21 @@ const disabled = '# Soundstage disabled\r\n';
 const roomRates = [32000, 44100, 48000, 88200, 96000, 176400, 192000, 352800, 384000];
 const round = (value) => String(Number(value.toFixed(5)));
 const balanceFrequencies = [250, 500, 1000, 2000, 4000, 8000];
+const builtinHrtfFiles = {
+  'sadie-ii-d1-ku100': 'default-hrtf.sofa',
+  'sadie-ii-d2-kemar': 'sadie-ii-d2-kemar.sofa',
+  generic: 'generic-hrtf.sofa',
+};
+
+function resolveBuiltinHrtf(profile) {
+  const preset = profile?.spatial?.hrtf?.preset;
+  const filename = builtinHrtfFiles[preset];
+  if (!filename) return profile;
+  const hrtf = profile.spatial.hrtf;
+  const expected = path.join(__dirname, 'assets', filename);
+  if (hrtf.path === expected) return profile;
+  return { ...profile, spatial: { ...profile.spatial, hrtf: { ...hrtf, path: expected } } };
+}
 
 function wav(rate, channels) {
   const size = channels[0].length * channels.length * 4;
@@ -57,10 +72,9 @@ function renderConfig(profile, balanceGains, previewGain, dsp) {
     if (!band.gain) continue;
     lines.push(`If: sampleRate > ${band.hz * 2}`, filter('PK', band.hz, band.gain, band.q), 'EndIf:');
   }
-  if (width > 0) {
-    lines.push('Copy: SSTSIDE=0.5*L-0.5*R', 'Channel: SSTSIDE', 'Filter: ON HPQ Fc 140 Hz Q 0.70711',
-      'Channel: L R', `Copy: L=L+${round(width)}*SSTSIDE R=R-${round(width)}*SSTSIDE`);
-  }
+  // The Equalizer APO parser evaluates multi-channel Copy assignments
+  // sequentially. The former width matrix could therefore collapse one side.
+  // Keep system playback stereo-safe until a dedicated channel-safe matrix is used.
   if (room > 0) {
     lines.push('Copy: SSTDL=L', 'Copy: SSTDR=R', 'Copy: SSTXL=R', 'Copy: SSTXR=L');
     roomRates.forEach((rate, index) => {
@@ -84,7 +98,15 @@ function renderConfig(profile, balanceGains, previewGain, dsp) {
     lines.push('Else:', 'Channel: HRTFLL HRTFLR',
       'Convolution: soundstage-hrtf-left-48000.wav',
       'Channel: HRTFRL HRTFRR', 'Convolution: soundstage-hrtf-right-48000.wav',
-      'EndIf:', 'Channel: L R',
+      'EndIf:');
+    if (Array.isArray(hrtf.compensation)) {
+      for (const band of hrtf.compensation) {
+        if (!band?.gain) continue;
+        lines.push('Channel: HRTFLL HRTFLR', filter('PK', band.hz, band.gain, band.q ?? 0.7),
+          'Channel: HRTFRL HRTFRR', filter('PK', band.hz, band.gain, band.q ?? 0.7));
+      }
+    }
+    lines.push('Channel: L R',
       `Copy: L=${round(1 - mix)}*L+${round(mix)}*HRTFLL+${round(mix)}*HRTFRL R=${round(1 - mix)}*R+${round(mix)}*HRTFLR+${round(mix)}*HRTFRR`);
   }
   if (sideGainDb) {
@@ -207,13 +229,14 @@ class SystemAudio {
 
   async apply(profile, balanceGains, previewGain) {
     if (!this.connected) return;
-    const { room, hrtf } = this.dsp.spaceAmounts(profile);
-    const impulseKey = JSON.stringify(profile.spatial ?? { mode: profile.mode, amount: profile.amount });
+    const resolvedProfile = resolveBuiltinHrtf(profile);
+    const { room, hrtf } = this.dsp.spaceAmounts(resolvedProfile);
+    const impulseKey = JSON.stringify(resolvedProfile.spatial ?? { mode: resolvedProfile.mode, amount: resolvedProfile.amount });
     if (room > 0 && (!this.impulsesReady || this.impulsesKey !== impulseKey)) {
       for (const rate of roomRates) {
         const impulses = [
-          ['direct', [this.dsp.roomImpulse(rate, false, false, profile.spatial), this.dsp.roomImpulse(rate, false, true, profile.spatial)]],
-          ['cross', [this.dsp.roomImpulse(rate, true, false, profile.spatial), this.dsp.roomImpulse(rate, true, true, profile.spatial)]],
+          ['direct', [this.dsp.roomImpulse(rate, false, false, resolvedProfile.spatial), this.dsp.roomImpulse(rate, false, true, resolvedProfile.spatial)]],
+          ['cross', [this.dsp.roomImpulse(rate, true, false, resolvedProfile.spatial), this.dsp.roomImpulse(rate, true, true, resolvedProfile.spatial)]],
         ];
         for (const [name, channels] of impulses) {
           const file = path.join(this.installation.config, `soundstage-room-${name}-${rate}.wav`);
@@ -224,9 +247,9 @@ class SystemAudio {
       this.impulsesKey = impulseKey;
     }
     if (hrtf?.enabled && hrtf.path && hrtf.mix > 0) {
-      const hrtfKey = JSON.stringify({ path: hrtf.path, azimuthDeg: hrtf.azimuthDeg, elevationDeg: hrtf.elevationDeg });
+      const hrtfKey = JSON.stringify({ path: hrtf.path, azimuthDeg: hrtf.azimuthDeg, elevationDeg: hrtf.elevationDeg, mix: hrtf.mix });
       if (!this.hrtfReady || this.hrtfKey !== hrtfKey) {
-        const data = await loadSofa(hrtf.path, hrtf.azimuthDeg, hrtf.elevationDeg);
+        const data = await loadSofa(hrtf.path, hrtf.azimuthDeg, hrtf.elevationDeg, hrtf.mix);
         for (const rate of roomRates) {
           const impulses = data.impulses.map((impulse) => resampleImpulse(impulse, data.sampleRate, rate));
           await fs.writeFile(path.join(this.installation.config, `soundstage-hrtf-left-${rate}.wav`),
@@ -236,9 +259,11 @@ class SystemAudio {
         }
         this.hrtfReady = true;
         this.hrtfKey = hrtfKey;
+        this.hrtfCompensation = data.compensation;
       }
+      resolvedProfile.spatial.hrtf.compensation = this.hrtfCompensation;
     }
-    await this.write(renderConfig(profile, balanceGains, previewGain, this.dsp));
+    await this.write(renderConfig(resolvedProfile, balanceGains, previewGain, this.dsp));
   }
 
   async disconnect() {

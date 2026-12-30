@@ -25,7 +25,7 @@ function rms(data, start, length) {
   return Math.sqrt(sum / Math.max(1, end - start));
 }
 
-function bandAmplitude(data, start, end, rate, low, high) {
+function bandAmplitude(data, start, end, rate, low, high, scale = 1) {
   const frequency = Math.sqrt(low * high);
   const omega = 2 * Math.PI * frequency / rate;
   let real = 0;
@@ -34,20 +34,21 @@ function bandAmplitude(data, start, end, rate, low, high) {
   for (let index = start; index < end; index++) {
     const window = 0.5 - 0.5 * Math.cos(2 * Math.PI * (index - start) / length);
     const phase = omega * (index - start);
-    real += data[index] * window * Math.cos(phase);
-    imaginary -= data[index] * window * Math.sin(phase);
+    const value = data[index] * scale;
+    real += value * window * Math.cos(phase);
+    imaginary -= value * window * Math.sin(phase);
   }
   return Math.sqrt(real ** 2 + imaginary ** 2) / Math.max(1, end - start);
 }
 
-function spectralBands(left, right, start, end, rate) {
+function spectralBands(left, right, start, end, rate, leftScale = 1, rightScale = 1) {
   const size = analysisFrame;
   const real = new Float64Array(size);
   const imaginary = new Float64Array(size);
   const length = Math.min(size, Math.max(0, end - start));
   for (let index = 0; index < length; index++) {
     const window = 0.5 - 0.5 * Math.cos(2 * Math.PI * index / Math.max(1, length - 1));
-    real[index] = (left[start + index] + right[start + index]) * 0.5 * window;
+    real[index] = (left[start + index] * leftScale + right[start + index] * rightScale) * 0.5 * window;
   }
   for (let index = 1, reversed = 0; index < size; index++) {
     let bit = size >> 1;
@@ -144,14 +145,16 @@ function measureSegment(buffer, start, frames) {
     return { rms: 0, correlation: 0, sideDb: 0, bands: analysisFrequencies.map(() => 0),
       ild: analysisIldBands.map(() => 0), itdMs: 0, itdConfidence: 0, reflectionDelayMs: 0, reflectionGain: 0 };
   }
+  const leftScale = leftRms > 1e-8 ? 1 / leftRms : 1;
+  const rightScale = rightRms > 1e-8 ? 1 / rightRms : 1;
   let correlationNumerator = 0;
   let leftEnergy = 0;
   let rightEnergy = 0;
   let midEnergy = 0;
   let sideEnergy = 0;
   for (let index = start; index < end; index++) {
-    const l = left[index];
-    const r = right[index];
+    const l = left[index] * leftScale;
+    const r = right[index] * rightScale;
     correlationNumerator += l * r;
     leftEnergy += l * l;
     rightEnergy += r * r;
@@ -163,10 +166,10 @@ function measureSegment(buffer, start, frames) {
   const sideRatio = Math.sqrt(sideEnergy / Math.max(1, end - start))
     / Math.max(1e-8, Math.sqrt(midEnergy / Math.max(1, end - start)));
   const sideDb = Number.isFinite(sideRatio) ? 20 * Math.log10(Math.max(1e-8, sideRatio)) : 0;
-  const bands = spectralBands(left, right, start, end, buffer.sampleRate);
+  const bands = spectralBands(left, right, start, end, buffer.sampleRate, leftScale, rightScale);
   const ild = analysisIldBands.map(([low, high]) =>
-    20 * Math.log10(Math.max(1e-8, bandAmplitude(left, start, end, buffer.sampleRate, low, high))
-      / Math.max(1e-8, bandAmplitude(right, start, end, buffer.sampleRate, low, high))));
+    20 * Math.log10(Math.max(1e-8, bandAmplitude(left, start, end, buffer.sampleRate, low, high, leftScale))
+      / Math.max(1e-8, bandAmplitude(right, start, end, buffer.sampleRate, low, high, rightScale))));
   return { rms: totalRms, correlation, sideDb, bands, ild, ...stereoSpatial(buffer, start, end) };
 }
 
@@ -367,13 +370,18 @@ export class AudioEngine {
     this.room = [new GainNode(ctx, { gain: 0 }), new GainNode(ctx, { gain: 0 })];
     this.crossfeed = [new GainNode(ctx, { gain: 0 }), new GainNode(ctx, { gain: 0 })];
     this.hrtfOutput = [new GainNode(ctx, { gain: 0 }), new GainNode(ctx, { gain: 0 })];
+    this.hrtfCompensation = [0, 1].map((side) => {
+      const nodes = createEq(ctx, neutralEQ());
+      link(nodes.at(-1), sum, 0, side);
+      return nodes;
+    });
     this.hrtfConvolvers = [];
     for (let side = 0; side < 2; side++) {
       link(split, this.dry[side], side);
       link(this.dry[side], sum, 0, side);
       link(this.room[side], sum, 0, side);
       link(this.crossfeed[side], sum, 0, side);
-      link(this.hrtfOutput[side], sum, 0, side);
+      link(this.hrtfOutput[side], this.hrtfCompensation[side][0]);
       for (let input = 0; input < 2; input++) {
         const convolver = new ConvolverNode(ctx, {
           buffer: roomBuffer(ctx, input !== side, side === 1),
@@ -473,6 +481,13 @@ export class AudioEngine {
     const requestedHrtfMix = Math.min(1, Math.max(0, hrtf?.mix ?? 0.85));
     const hrtfMix = !passthrough && hrtf?.enabled && hrtf.path && this.hrtfReady
       ? requestedHrtfMix : 0;
+    const hrtfCompensation = hrtfMix ? hrtf?.compensation ?? neutralEQ() : neutralEQ();
+    this.hrtfCompensation.forEach((nodes) => nodes.forEach((node, index) => {
+      const band = hrtfCompensation[index] ?? { hz: 30, gain: 0, q: 0.7 };
+      change(node.frequency, band.hz);
+      change(node.gain, band.gain);
+      change(node.Q, band.q);
+    }));
     this.spatialDelay.forEach((node, side) => change(node.delayTime, Math.max(0, (side ? itdMs : -itdMs) / 1000)));
     this.spatialIld.forEach((nodes, side) => {
       const gains = ild.map((value) => (side === 0 ? value : -value));

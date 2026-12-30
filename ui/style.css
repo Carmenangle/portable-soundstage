@@ -386,3 +386,175 @@ dialog::backdrop { background: #23345167 }
   *, *::before, *::after { transition: none !important }
   .record { animation: none }
 }
+
+/* Layout refresh for desktop and touch screens. */
+:root {
+  --page: #f4f7fb;
+  --card: #ffffff;
+  --line: #dfe6f0;
+  --muted: #617089;
+  --text: #17253a;
+  --accent: #2e62ae;
+  --accent-bg: #eaf1fc;
+  --radius: 14px;
+  --soft-shadow: 0 10px 28px rgba(39, 65, 103, .055);
+}
+
+html { min-width: 320px; background: var(--page) }
+body { background: var(--page); color: var(--text); letter-spacing: .002em }
+.top, .transport { background: rgba(255, 255, 255, .94); backdrop-filter: blur(14px) saturate(120%) }
+.top { min-height: 66px; padding-inline: clamp(16px, 2.2vw, 32px) }
+.identity strong { font-size: 16px; letter-spacing: -.025em }
+.mark { box-shadow: 0 5px 14px rgba(52, 104, 183, .2) }
+.top-actions { gap: 6px }
+.button { min-height: 34px; padding: 7px 12px; border-radius: 8px; transition: background-color .16s, border-color .16s, color .16s, transform .16s }
+.button:not(:disabled):active, .small-icon:not(:disabled):active, .nav-button:not(:disabled):active { transform: translateY(1px) }
+.button.primary { background: #2f66b4; box-shadow: 0 4px 12px rgba(47, 102, 180, .17) }
+.button.secondary { background: #fff; box-shadow: 0 1px 2px rgba(28, 50, 84, .03) }
+.workspace { grid-template-columns: 108px minmax(0, 1fr) }
+.rail { padding: 18px 9px; background: #eef3f9 }
+.nav-button { min-height: 40px; padding: 7px 7px; border-radius: 10px }
+.main-panel { padding: 18px clamp(16px, 2.2vw, 32px) 28px; scrollbar-width: thin }
+.main-panel > * { width: min(100%, 1480px); margin-inline: auto }
+.card { border-color: var(--line); border-radius: var(--radius); box-shadow: var(--soft-shadow) }
+.system-card { min-height: 70px; margin-bottom: 14px; padding: 15px 16px }
+.system-card h2 { font-size: 14px }
+.system-card p { margin-top: 4px }
+.system-card .card-actions { flex-wrap: wrap; justify-content: flex-end }
+.effects-layout { grid-template-columns: minmax(220px, .62fr) minmax(0, 1.9fr); gap: 14px; align-items: start }
+.library { position: sticky; top: 14px; padding: 0 12px 14px }
+.library-heading { margin-inline: -12px; padding: 18px 15px; background: linear-gradient(120deg, #e6eefc 0%, #f7f9fe 100%) }
+.library-heading h1 { font-size: clamp(22px, 2.4vw, 30px) }
+.profile-heading { display: block; margin: 14px 3px 8px }
+.profile-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; width: 100%; margin-top: 8px }
+.profile-actions .button { min-width: 0; padding-inline: 5px; font-size: 11px }
+.profile-list { grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 8px }
+.profile { min-height: 86px; padding: 10px; border-radius: 11px; transition: background-color .16s, border-color .16s, transform .16s }
+.profile:hover { transform: translateY(-1px) }
+.editor { gap: 14px }
+.equalizer, .curve-card { padding: 16px }
+.card-heading { margin-bottom: 13px }
+.eq-controls { min-height: 218px; padding: 10px; background: #f8fafe; box-shadow: inset 0 1px 0 rgba(255,255,255,.8) }
+.bands { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px }
+.eq-plot { height: clamp(150px, 23vh, 260px); background: #fbfcff }
+.space-card { padding: 20px; box-shadow: var(--soft-shadow) }
+.space-layout { grid-template-columns: minmax(190px, .72fr) minmax(0, 2fr); gap: 22px }
+.mode { min-height: 56px; padding: 10px; border-color: transparent; transition: background-color .16s, border-color .16s, transform .16s }
+.mode:hover { transform: translateY(-1px) }
+.space-visual { padding-block: 18px 12px }
+.space-orbit { width: min(100%, 350px) }
+.strength { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(223, 230, 240, .8) }
+.hrtf-controls { margin-top: 16px; padding: 13px; background: rgba(255,255,255,.78) }
+.meters { margin-top: 14px; padding: 16px }
+.monitor { grid-template-columns: minmax(190px, .8fr) minmax(210px, 1fr) minmax(250px, 1.45fr); gap: 10px }
+.monitor-panel { padding: 10px 11px; border-radius: 10px; background: #f9fbfe }
+.monitor-panel canvas { height: 124px }
+.transport { min-height: 66px; padding-inline: clamp(16px, 2.2vw, 32px); box-shadow: 0 -4px 20px rgba(39, 65, 103, .04) }
+.play { min-height: 34px; width: 38px; box-shadow: 0 4px 12px rgba(47, 102, 180, .18) }
+dialog { box-shadow: 0 24px 70px rgba(41, 62, 94, .2) }
+
+@media (max-width: 1180px) {
+  .workspace { grid-template-columns: 96px minmax(0, 1fr) }
+  .effects-layout { grid-template-columns: minmax(205px, .56fr) minmax(0, 1.7fr); gap: 11px }
+  .monitor { grid-template-columns: 180px minmax(180px, 1fr) minmax(210px, 1.25fr) }
+  .library { position: static }
+}
+
+@media (max-width: 820px) and (min-width: 701px) {
+  .top { padding-inline: 14px }
+  .main-panel { padding-inline: 12px }
+  .effects-layout { grid-template-columns: 190px minmax(0, 1fr) }
+  .profile-list { grid-template-columns: 1fr }
+  .monitor { grid-template-columns: 1fr 1fr }
+  .spectrogram-wrap { grid-column: 1 / -1 }
+  .transport { grid-template-columns: minmax(190px, 1fr) minmax(220px, 1.2fr) minmax(130px, .8fr); padding-inline: 12px }
+}
+
+@media (max-width: 700px) {
+  html { background: var(--page) }
+  body { min-height: 100svh; padding-bottom: calc(98px + env(safe-area-inset-bottom)); }
+  .top { min-height: 0; padding: 10px 12px 9px; position: sticky; top: 0; z-index: 10; border-bottom-color: rgba(223,230,240,.9) }
+  .identity { min-height: 36px; gap: 9px }
+  .identity strong { font-size: 15px }
+  .mark { width: 32px; height: 32px; border-radius: 9px }
+  .top-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px }
+  .top-actions .button { min-height: 36px; padding: 7px 5px; font-size: 11px }
+  .workspace { display: block }
+  .rail { position: sticky; top: 99px; z-index: 8; gap: 7px; padding: 7px 10px; background: rgba(238,243,249,.94); backdrop-filter: blur(12px) }
+  .nav-button { flex: 1 0 124px; min-height: 40px; justify-content: center; margin-bottom: 0; padding-inline: 9px }
+  .main-panel { padding: 10px 10px 16px; overflow: visible }
+  .card { border-radius: 13px; box-shadow: 0 6px 20px rgba(39,65,103,.045) }
+  .system-card { min-height: 0; padding: 13px; margin-bottom: 10px }
+  .system-card .card-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 10px }
+  .system-card .card-actions .button { width: 100%; min-width: 0 }
+  .system-card .card-actions .button:first-child:nth-last-child(1), .system-card .card-actions .button:last-child { grid-column: span 2 }
+  .effects-layout { display: block }
+  .library { margin-bottom: 10px; padding: 0 10px 11px }
+  .library-heading { margin-inline: -10px; padding: 14px 12px }
+  .library-heading h1 { font-size: 23px }
+  .profile-heading { display: block; margin: 12px 2px 8px }
+  .profile-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 7px }
+  .profile-actions .button { min-width: 0; padding-inline: 4px; font-size: 11px }
+  .profile-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px }
+  .profile { min-height: 80px; padding: 9px }
+  .editor { display: block }
+  .equalizer, .curve-card { padding: 13px }
+  .equalizer { overflow: hidden }
+  .equalizer .card-heading { align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-bottom: 10px }
+  .equalizer .card-actions { width: 100%; justify-content: flex-end }
+  .eq-controls { min-height: 0; display: block; overflow-x: auto; overscroll-behavior-x: contain; padding: 8px 5px 10px; scrollbar-width: thin }
+  .eq-labels { display: none }
+  .bands { min-width: 820px; grid-template-columns: repeat(12, minmax(62px, 1fr)); gap: 7px; scroll-snap-type: x proximity }
+  .band { grid-template-rows: 18px 39px minmax(140px, 1fr) 39px 39px; gap: 5px; scroll-snap-align: start }
+  .band-number { font-size: 10px }
+  .band label { display: grid; align-content: center; gap: 2px }
+  .band label::before { content: attr(data-title); color: var(--muted); font: 9px/1 var(--mono); letter-spacing: .02em }
+  .band input[type=number] { min-height: 28px; padding-block: 4px; font-size: 11px }
+  .band .gain-fader { min-height: 140px }
+  .curve-card { margin-top: 10px }
+  .curve-card .card-heading { align-items: flex-start; flex-wrap: wrap }
+  .curve-card .panel-actions { width: 100%; justify-content: flex-end }
+  .space-card { padding: 14px }
+  .space-heading { align-items: flex-start; gap: 8px }
+  .space-heading .card-actions { flex-wrap: wrap; justify-content: flex-end; gap: 5px }
+  .space-layout { display: block }
+  .modes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 12px }
+  .mode { min-height: 118px; display: grid; align-content: start; justify-items: start; gap: 6px; padding: 9px 8px }
+  .mode-icon { width: 29px; height: 29px; font-size: 17px }
+  .mode-copy strong { font-size: 11px }
+  .mode-copy span { font-size: 10px; line-height: 1.35 }
+  .space-visual { min-height: 190px; margin-top: 8px; padding-block: 8px 4px }
+  .space-orbit { width: min(100%, 242px) }
+  .strength { grid-template-columns: auto minmax(0, 1fr) 44px; margin-top: 11px; padding-top: 10px }
+  .hrtf-file { display: grid; gap: 8px }
+  .hrtf-file div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px }
+  .hrtf-file .button { min-width: 0; padding-inline: 5px; font-size: 10px }
+  .hrtf-controls label { grid-template-columns: 100px 52px minmax(0, 1fr) }
+  .meters { margin-top: 10px; padding: 13px }
+  .meters .card-heading { align-items: flex-start }
+  .monitor { grid-template-columns: 1fr; gap: 8px }
+  .spectrogram-wrap { grid-column: auto }
+  .monitor-panel canvas { height: 136px }
+  .transport { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "now now" "playback volume"; column-gap: 10px; row-gap: 6px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 12; box-shadow: 0 -4px 16px rgba(39,65,103,.12) }
+  .now { grid-area: now; width: 100%; min-height: 32px; margin: 0; gap: 8px }
+  .album { width: 30px; height: 30px }
+  .now .button { min-height: 32px; padding-inline: 9px; font-size: 11px }
+  .playback { grid-area: playback; width: 100%; min-width: 0; margin: 0; grid-template-columns: auto minmax(0, 1fr); gap: 8px }
+  .seek { grid-template-columns: 31px minmax(0,1fr) 31px; gap: 5px; min-width: 0 }
+  .volume { grid-area: volume; width: 132px; margin: 0; grid-template-columns: auto minmax(46px, 1fr) 31px; gap: 5px; font-size: 10px }
+  .notice { left: 10px; right: 10px; bottom: 112px; text-align: center }
+  dialog { width: calc(100vw - 12px); max-height: calc(100svh - 16px); border-radius: 16px; }
+  .dialog-inner { padding: 16px }
+  .dialog-inner h2 { font-size: 21px }
+  .compare-timing { grid-template-columns: repeat(2, minmax(0,1fr)) }
+}
+
+@media (max-width: 390px) {
+  .top-actions .button { font-size: 10px }
+  .profile-actions .button { font-size: 10px }
+  .modes { gap: 5px }
+  .mode { padding-inline: 6px }
+  .mode-copy span { font-size: 9px }
+  .volume { width: 118px }
+  .volume label { max-width: 42px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+}

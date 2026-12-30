@@ -318,9 +318,9 @@ async function start() {
     if (!mainFrame(event) || typeof filename !== 'string') return null;
     return inspectSofa(filename);
   });
-  ipcMain.handle('hrtf:load', async (event, filename, azimuth, elevation) => {
+  ipcMain.handle('hrtf:load', async (event, filename, azimuth, elevation, mix) => {
     if (!mainFrame(event) || typeof filename !== 'string') return null;
-    return loadSofa(filename, azimuth, elevation);
+    return loadSofa(filename, azimuth, elevation, mix);
   });
 
   function registerComparisonTrack(filename) {

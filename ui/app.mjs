@@ -49,8 +49,11 @@ let naming;
 let systemStatus = { installed: false, connected: false };
 let systemBusy = false;
 let systemError = '';
+let comparisonNeutral = false;
+let comparisonRunId = 0;
 let pendingAudio;
 let sendingAudio;
+let systemRenderRevision = 0;
 let hearingSamples = [];
 let hrtfLoadToken = 0;
 const lastSpatialMode = new Map();
@@ -200,7 +203,7 @@ function renderComparison() {
   heading.textContent = '分析出的候选方案';
   const summary = document.createElement('p');
   const mode = modes[result.mode];
-  summary.textContent = `建议：${mode.label}，已独立分析 ${result.groupResults.length} 组，其中 ${result.reliableGroups ?? result.groupResults.length} 组用于稳健汇总参考声场参数。`;
+  summary.textContent = `建议：${mode.label}，已独立分析 ${result.groupResults.length} 组，其中 ${result.reliableGroups ?? result.groupResults.length} 组用于稳健汇总参考声场参数。左右耳平衡与听力补偿未参与本次声场分析。`;
   resultBox.append(heading, summary);
   const spatial = document.createElement('div');
   spatial.className = 'compare-spatial-controls';
@@ -272,10 +275,22 @@ function renderComparison() {
   element('compare-include-hrtf').querySelector('input').checked = Boolean(comparison.hrtf?.path);
 }
 
-function openComparison() {
+async function suspendComparisonSystem() {
+  // Reference analysis decodes the two files offline. The current APO chain
+  // must stay untouched so an interrupted dialog cannot leave system audio off.
+  activeSound();
+}
+
+async function restoreComparisonSystem() {
+  activeSound();
+}
+
+async function openComparison() {
+  comparisonNeutral = true;
+  comparisonRunId += 1;
   comparison = { groups: [{ reference: null, normal: null, referenceStart: 0, normalStart: 0 }],
     zipReference: [], zipNormal: [], matchInfo: null, unmatchedNormals: [], result: null, working: false,
-    hrtf: structuredClone(profile().spatial?.hrtf ?? { enabled: false, path: '', name: '', azimuthDeg: 30, elevationDeg: 0, mix: 0.85 }) };
+    hrtf: { enabled: false, path: '', name: '', azimuthDeg: 30, elevationDeg: 0, mix: 0.85 } };
   element('compare-seconds').value = 30;
   element('compare-segments').value = 3;
   element('compare-full-track').checked = true;
@@ -284,6 +299,7 @@ function openComparison() {
   element('compare-auto-align').checked = true;
   renderComparison();
   compareDialog.showModal();
+  await suspendComparisonSystem();
 }
 
 async function importComparisonZip(role, filePath = '') {
@@ -357,6 +373,8 @@ async function registerDroppedComparisonFile(groupIndex, role, filePath) {
 
 async function analyzeComparison() {
   if (comparison.working || comparison.groups.some((group) => !group.reference || !group.normal)) return;
+  await suspendComparisonSystem();
+  const runId = comparisonRunId;
     const fullTrack = element('compare-full-track').checked;
     const seconds = fullTrack ? 0 : bounded(Number(element('compare-seconds').value), 30, 180, 30);
     const segments = fullTrack ? 1 : Math.round(bounded(Number(element('compare-segments').value), 1, 8, 3));
@@ -370,7 +388,7 @@ async function analyzeComparison() {
         element('compare-auto-align').checked, segments,
       ));
     }
-    comparison.result = combineComparisonResults(groupResults);
+    if (runId === comparisonRunId) comparison.result = combineComparisonResults(groupResults);
   } catch {
     comparison.result = null;
     element('compare-status').textContent = '分析失败。请确认两份文件可播放，并选择同一首歌的相同小节。';
@@ -410,11 +428,13 @@ function combineComparisonResults(groupResults) {
     crossfeed: Math.max(0, Math.min(1, finite(sideCorrection / 3))),
     crossfeedDelayMs: 0.33,
     headShadowHz: 2200,
-    sideGainDb: Math.max(-6, Math.min(6, finite((targetSide - sourceSide) * 0.25))),
+    sideGainDb: 0,
   };
   const amount = Math.max(Math.abs(spatial.width), spatial.room);
-  spatial.itdMs = finite(median(samples.map((result) => finite(result.spatial.itdMs))));
-  spatial.ild = [0, 1, 2].map((index) => median(samples.map((result) => finite(result.spatial.ild[index]))));
+  // The user's global balance already corrects channel differences. Keep
+  // direct interaural level and time changes out of reference-derived plans.
+  spatial.itdMs = 0;
+  spatial.ild = [0, 0, 0];
   spatial.reflectionDelayMs = finite(median(samples.map((result) => finite(result.spatial.reflectionDelayMs, 6.4))), 6.4);
   spatial.reflectionGain = finite(median(samples.map((result) => finite(result.spatial.reflectionGain))), 0);
   spatial.used = [...new Set(samples.flatMap((result) => result.spatial.used ?? []))];
@@ -429,7 +449,7 @@ function comparisonProfile(includeEq = true, includeHrtf = false) {
   if (!comparison.result) return null;
   return { eq: includeEq ? structuredClone(comparison.result.eq) : structuredClone(profile().eq), mode: 'custom', amount: comparison.result.amount,
     spatial: { ...structuredClone(comparison.result.spatial), hrtf: includeHrtf && comparison.hrtf?.path
-      ? structuredClone({ ...comparison.hrtf, enabled: true }) : structuredClone(profile().spatial?.hrtf ?? { enabled: false, path: '', name: '', azimuthDeg: 30, elevationDeg: 0, mix: 0.85 }) } };
+      ? structuredClone({ ...comparison.hrtf, enabled: true }) : { enabled: false, path: '', name: '', azimuthDeg: 30, elevationDeg: 0, mix: 0.85 } } };
 }
 
 function applyComparison(saveAs) {
@@ -445,6 +465,7 @@ function applyComparison(saveAs) {
   }
   compareDialog.close();
   refresh();
+  void loadHrtfProfile();
   activeSound();
   save();
   showNotice(saveAs ? '已另存为云视听匹配方案' : '已应用参考分析方案');
@@ -471,7 +492,11 @@ function describeSound() {
   const active = profile();
   let result = { profile: active, balance: settings.balance, balanceOverrides: settings.balanceOverrides, hearing: settings.hearing,
     hearingByEar: settings.hearingByEar, previewGain: 0 };
-  if (guide?.phase === 'balance' && guide.calibration?.phase !== 'saved') {
+  if (comparisonNeutral) {
+    result = { profile: { ...active, eq: neutralEQ(), mode: 'off' },
+      balance: balanceFrequencies.map(() => 0), balanceOverrides: [],
+      hearing: [0, 0, 0], hearingByEar: [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]], previewGain: 0 };
+  } else if (guide?.phase === 'balance' && guide.calibration?.phase !== 'saved') {
     result = { ...result, profile: { ...active, eq: neutralEQ(), mode: 'off' },
       balance: balanceFrequencies.map(() => 0), balanceOverrides: [],
       hearing: [0, 0, 0], hearingByEar: [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] };
@@ -501,8 +526,8 @@ function activeSound() {
     hearingByEar: render.hearingByEar,
     passthrough: systemStatus.connected && !(wizard.open && guide?.phase === 'eq'),
   });
-  if (systemStatus.connected && !(wizard.open && guide?.phase === 'eq')) {
-    pendingAudio = structuredClone(render);
+  if (systemStatus.connected && !comparisonNeutral && !(wizard.open && guide?.phase === 'eq')) {
+    pendingAudio = { revision: ++systemRenderRevision, render: structuredClone(render) };
     sendingAudio ??= sendSystemAudio();
   }
   return sendingAudio;
@@ -511,9 +536,10 @@ function activeSound() {
 async function sendSystemAudio() {
   try {
     while (pendingAudio && systemStatus.connected) {
-      const render = pendingAudio;
+      const request = pendingAudio;
       pendingAudio = null;
-      await window.desktop.applySystem(render);
+      if (request.revision !== systemRenderRevision) continue;
+      await window.desktop.applySystem(request.render);
     }
     if (systemError) {
       systemError = '';
@@ -678,6 +704,7 @@ function renderBands() {
     box.append(number);
     for (const [key, title, min, max] of [['hz', 'Hz', ...frequencyRange], ['gain', 'dB', -15, 10], ['q', 'Q', 0.3, 6]]) {
       const label = document.createElement('label');
+      label.dataset.title = title;
       const input = document.createElement('input');
       input.type = 'number';
       input.setAttribute('aria-label', `第 ${index + 1} 段 ${title}`);
@@ -792,7 +819,7 @@ function renderMode() {
 async function loadHrtfProfile() {
   const active = profile();
   const hrtf = active.spatial?.hrtf;
-  if (!hrtf?.path && hrtf?.preset) {
+  if (hrtf?.preset) {
     try {
       const selected = await window.desktop.hrtfPreset(hrtf.preset);
       if (selected?.path) Object.assign(hrtf, selected, { enabled: hrtf.enabled, mix: hrtf.mix });
@@ -806,14 +833,15 @@ async function loadHrtfProfile() {
   }
   const token = ++hrtfLoadToken;
   try {
-    const data = await window.desktop.loadHrtf(hrtf.path, hrtf.azimuthDeg, hrtf.elevationDeg);
+    const data = await window.desktop.loadHrtf(hrtf.path, hrtf.azimuthDeg, hrtf.elevationDeg, hrtf.mix);
     if (token !== hrtfLoadToken) return;
+    hrtf.compensation = data.compensation ?? neutralEQ();
     engine.setHrtf(data);
     activeSound();
+    save(false);
     showNotice(`已加载 HRTF ${data.leftDirection.azimuth.toFixed(1)}° / ${data.rightDirection.azimuth.toFixed(1)}°`);
   } catch (error) {
     if (token !== hrtfLoadToken) return;
-    hrtf.enabled = false;
     activeSound();
     showNotice(`HRTF 加载失败：${error.message || 'SOFA 文件无法读取'}`);
     renderMode();
@@ -2427,8 +2455,8 @@ for (const [id, key, scale] of [
     hrtf[key] = Number(event.target.value) / scale;
     element(`${id}-read`).textContent = key === 'mix'
       ? `${event.target.value}%` : `${event.target.value}°`;
-    if (key === 'mix') activeSound();
-    if (key !== 'mix' && hrtf.path) void loadHrtfProfile();
+    if (hrtf.path) void loadHrtfProfile();
+    else activeSound();
     save(false);
   };
   element(id).onchange = () => save();
@@ -2490,6 +2518,11 @@ element('guide-open').onclick = () => openGuide('intro', true);
 element('eq-guide').onclick = () => openGuide('eq');
 element('guide-close').onclick = finishGuide;
 element('compare-close').onclick = () => compareDialog.close();
+compareDialog.addEventListener('close', () => {
+  comparisonRunId += 1;
+  comparisonNeutral = false;
+  void restoreComparisonSystem();
+});
 element('compare-add-group').onclick = () => {
   comparison.groups.push({ reference: null, normal: null, referenceStart: 0, normalStart: 0 });
   comparison.result = null;
