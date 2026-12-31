@@ -8,7 +8,7 @@
   "scripts": {
     "start": "electron .",
     "test:regression": "node scripts/regression-check.cjs",
-    "package:windows": "electron-packager . \"portable soundstage\" --platform=win32 --arch=x64 --out=dist/0.10 --overwrite --asar.unpackDir=\"node_modules/7zip-bin/win\" --ignore=\"^/dist\" --ignore=\"[.]wav$\""
+    "package:windows": "electron-packager . \"portable soundstage\" --platform=win32 --arch=x64 --out=dist/0.10 --overwrite --icon=assets/app-icon.ico --asar.unpackDir=\"node_modules/7zip-bin/win\" --ignore=\"^/dist\" --ignore=\"^/android\" --ignore=\"^/adb-temp\" --ignore=\"^/_7z-test\" --ignore=\"^/试听样例\" --ignore=\"^/(ARCHITECTURE|MEMORY|TECHNICAL)[.]md$\" --ignore=\"^/README.*[.]md$\" --ignore=\"^/comparison-auto-report[.]json$\" --ignore=\"^/record-fixed[.]png$\" --ignore=\"^/current-apo-.*[.]json$\" --ignore=\"^/netease-.*[.]png$\" --ignore=\"[.]wav$\""
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",

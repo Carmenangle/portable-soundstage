@@ -131,18 +131,9 @@ function showWindow(window) {
 }
 
 function createTray(window) {
-  const size = 32;
-  const bitmap = Buffer.alloc(size * size * 4);
-  for (let y = 3; y < 29; y++) {
-    for (let x = 3; x < 29; x++) {
-      if (Math.hypot(Math.max(8 - x, x - 23, 0), Math.max(8 - y, y - 23, 0)) > 5) continue;
-      const bar = [10, 15, 21, 28].some((value, i) => x >= value - 2 && x < value
-        && Math.abs(y - 15.5) < [3, 6, 8, 4][i]);
-      const pixel = (y * size + x) * 4;
-      bitmap.set(bar ? [255, 255, 255, 255] : [197, 122, 50, 255], pixel);
-    }
-  }
-  tray = new Tray(nativeImage.createFromBitmap(bitmap, { width: size, height: size }));
+  const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'app-icon.png'))
+    .resize({ width: 32, height: 32 });
+  tray = new Tray(icon);
   tray.setToolTip(product.productName);
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: `打开 ${product.productName}`, click: () => showWindow(window) },
@@ -482,6 +473,7 @@ async function start() {
     minWidth: 940,
     minHeight: 650,
     backgroundColor: '#f6f8fc',
+    icon: path.join(__dirname, 'assets', 'app-icon.png'),
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), sandbox: true },
   });
