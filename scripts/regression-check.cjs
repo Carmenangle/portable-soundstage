@@ -82,6 +82,17 @@ function readWavHeader(filename) {
     }
   }
 
+  const mobileBridge = fs.readFileSync(path.resolve('ui/mobile-bridge.js'), 'utf8');
+  assert(/balance:\s*\[0,\s*0,\s*0,\s*0,\s*0,\s*0\]/.test(mobileBridge), 'mobile default balance must be zero');
+  assert(/hearingByEar:\s*\[\s*\[0,\s*0,\s*0,\s*0,\s*0,\s*0\],\s*\[0,\s*0,\s*0,\s*0,\s*0,\s*0\]\]/.test(mobileBridge), 'mobile default hearing must be zero');
+  const { normalizeSettings } = await import('../ui/model.mjs');
+  const defaults = normalizeSettings();
+  const bundledPresets = ['大奥2', '大奥1', '森海HD800', '劲浪Focal Bathys', '森海旗舰HD800S', '原声'];
+  assert(bundledPresets.every((name) => defaults.profiles.some((item) => item.name === name)), 'bundled desktop presets are incomplete');
+  assert(defaults.balance.every((value) => value === 0) && defaults.hearing.every((value) => value === 0)
+    && defaults.hearingByEar.flat().every((value) => value === 0), 'desktop default ear settings must be zero');
+  for (const name of bundledPresets) assert(mobileBridge.includes(`"name": "${name}"`), `mobile bundled preset is missing: ${name}`);
+
   const hrtfData = await import('../hrtf.cjs').then(({ loadSofa }) => loadSofa(path.resolve('assets/default-hrtf.sofa'), 30, 0));
   assert(hrtfData.compensation?.length === 12, 'HRTF compensation bands missing');
   assert(hrtfData.compensation.every((band) => Math.abs(band.gain) <= 2.5 && band.q === 0.7), 'HRTF compensation is outside safe bounds');

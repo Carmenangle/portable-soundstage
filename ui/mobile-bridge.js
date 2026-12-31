@@ -82,31 +82,943 @@
     generic: ['assets/hrtf/generic.json', '内置通用 HRTF'],
   };
 
+  const mobileProfiles = [
+    {
+      "id": "mobile-dao2",
+      "name": "大奥2",
+      "eq": [
+        {
+          "hz": 30,
+          "gain": -1.2,
+          "q": 2
+        },
+        {
+          "hz": 60,
+          "gain": -0.8,
+          "q": 2
+        },
+        {
+          "hz": 180,
+          "gain": 1.3,
+          "q": 2
+        },
+        {
+          "hz": 450,
+          "gain": 1.9,
+          "q": 2
+        },
+        {
+          "hz": 800,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 1000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 1500,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 3000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 4000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 6000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 8000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 15000,
+          "gain": 0,
+          "q": 2
+        }
+      ],
+      "mode": "custom",
+      "amount": 0.25,
+      "spatial": {
+        "width": -0.2163076486887363,
+        "room": 0.25465052107447184,
+        "itdMs": 0.002083333333333334,
+        "ild": [
+          -0.6330860793556787,
+          -1.1444025532295319,
+          -0.8121986611227425
+        ],
+        "reflectionDelayMs": 16.960416666666664,
+        "reflectionGain": 0,
+        "crossfeed": 0.5768203965032969,
+        "crossfeedDelayMs": 0.33,
+        "headShadowHz": 2200,
+        "sideGainDb": -0.4326152973774726,
+        "hrtf": {
+          "enabled": true,
+          "preset": "sadie-ii-d1-ku100",
+          "path": "",
+          "name": "SADIE II KU100",
+          "azimuthDeg": 30,
+          "elevationDeg": 0,
+          "mix": 0.85,
+          "compensation": [
+            {
+              "hz": 30,
+              "gain": -0.15,
+              "q": 0.7
+            },
+            {
+              "hz": 60,
+              "gain": -0.12,
+              "q": 0.7
+            },
+            {
+              "hz": 180,
+              "gain": -0.06,
+              "q": 0.7
+            },
+            {
+              "hz": 450,
+              "gain": 0.14,
+              "q": 0.7
+            },
+            {
+              "hz": 800,
+              "gain": 0.97,
+              "q": 0.7
+            },
+            {
+              "hz": 1000,
+              "gain": 0.18,
+              "q": 0.7
+            },
+            {
+              "hz": 1500,
+              "gain": -0.14,
+              "q": 0.7
+            },
+            {
+              "hz": 3000,
+              "gain": -1.09,
+              "q": 0.7
+            },
+            {
+              "hz": 4000,
+              "gain": -1.35,
+              "q": 0.7
+            },
+            {
+              "hz": 6000,
+              "gain": -0.2,
+              "q": 0.7
+            },
+            {
+              "hz": 8000,
+              "gain": 1.77,
+              "q": 0.7
+            },
+            {
+              "hz": 15000,
+              "gain": -0.89,
+              "q": 0.7
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "mobile-dao1",
+      "name": "大奥1",
+      "eq": [
+        {
+          "hz": 30,
+          "gain": -1.3,
+          "q": 2
+        },
+        {
+          "hz": 60,
+          "gain": -2.1,
+          "q": 2
+        },
+        {
+          "hz": 180,
+          "gain": -0.5,
+          "q": 2
+        },
+        {
+          "hz": 450,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 800,
+          "gain": 0.1,
+          "q": 2
+        },
+        {
+          "hz": 1000,
+          "gain": 0.9,
+          "q": 2
+        },
+        {
+          "hz": 1500,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 3000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 4000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 6000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 8000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 15000,
+          "gain": 0,
+          "q": 2
+        }
+      ],
+      "mode": "custom",
+      "amount": 0.16,
+      "spatial": {
+        "width": 0.15854738035365057,
+        "room": 0,
+        "itdMs": 0,
+        "ild": [
+          0,
+          0,
+          0
+        ],
+        "reflectionDelayMs": 16.377604166666668,
+        "reflectionGain": 0.030854295658340747,
+        "crossfeed": 0,
+        "crossfeedDelayMs": 0.33,
+        "headShadowHz": 2200,
+        "sideGainDb": 0,
+        "hrtf": {
+          "enabled": true,
+          "preset": "sadie-ii-d2-kemar",
+          "path": "",
+          "name": "SADIE II KEMAR",
+          "azimuthDeg": 30,
+          "elevationDeg": 0,
+          "mix": 0.85,
+          "compensation": [
+            {
+              "hz": 30,
+              "gain": 0.02,
+              "q": 0.7
+            },
+            {
+              "hz": 60,
+              "gain": 0.07,
+              "q": 0.7
+            },
+            {
+              "hz": 180,
+              "gain": 0.14,
+              "q": 0.7
+            },
+            {
+              "hz": 450,
+              "gain": -0.1,
+              "q": 0.7
+            },
+            {
+              "hz": 800,
+              "gain": 0.66,
+              "q": 0.7
+            },
+            {
+              "hz": 1000,
+              "gain": 0.1,
+              "q": 0.7
+            },
+            {
+              "hz": 1500,
+              "gain": 1.21,
+              "q": 0.7
+            },
+            {
+              "hz": 3000,
+              "gain": -1.26,
+              "q": 0.7
+            },
+            {
+              "hz": 4000,
+              "gain": -0.39,
+              "q": 0.7
+            },
+            {
+              "hz": 6000,
+              "gain": -0.2,
+              "q": 0.7
+            },
+            {
+              "hz": 8000,
+              "gain": -0.33,
+              "q": 0.7
+            },
+            {
+              "hz": 15000,
+              "gain": -0.26,
+              "q": 0.7
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "mobile-hd800",
+      "name": "森海HD800",
+      "eq": [
+        {
+          "hz": 30,
+          "gain": 4.8,
+          "q": 1
+        },
+        {
+          "hz": 60,
+          "gain": 4.3,
+          "q": 2
+        },
+        {
+          "hz": 180,
+          "gain": 4,
+          "q": 2
+        },
+        {
+          "hz": 450,
+          "gain": 3.2,
+          "q": 2
+        },
+        {
+          "hz": 800,
+          "gain": 3,
+          "q": 2
+        },
+        {
+          "hz": 1000,
+          "gain": 2,
+          "q": 2
+        },
+        {
+          "hz": 1500,
+          "gain": 0.9,
+          "q": 2
+        },
+        {
+          "hz": 3000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 4000,
+          "gain": 2.2,
+          "q": 2
+        },
+        {
+          "hz": 6000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 8000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 15000,
+          "gain": 0,
+          "q": 2
+        }
+      ],
+      "mode": "custom",
+      "amount": 0.08,
+      "spatial": {
+        "width": 0.06013435673552758,
+        "room": 0.07649217196505953,
+        "itdMs": 0,
+        "ild": [
+          0,
+          0,
+          0
+        ],
+        "reflectionDelayMs": 16.93333333333333,
+        "reflectionGain": 0.023861865691015338,
+        "crossfeed": 0,
+        "crossfeedDelayMs": 0.33,
+        "headShadowHz": 2200,
+        "sideGainDb": 0,
+        "hrtf": {
+          "enabled": true,
+          "preset": "sadie-ii-d1-ku100",
+          "path": "",
+          "name": "SADIE II KU100",
+          "azimuthDeg": 30,
+          "elevationDeg": 0,
+          "mix": 0.85,
+          "compensation": [
+            {
+              "hz": 30,
+              "gain": -0.15,
+              "q": 0.7
+            },
+            {
+              "hz": 60,
+              "gain": -0.12,
+              "q": 0.7
+            },
+            {
+              "hz": 180,
+              "gain": -0.06,
+              "q": 0.7
+            },
+            {
+              "hz": 450,
+              "gain": 0.14,
+              "q": 0.7
+            },
+            {
+              "hz": 800,
+              "gain": 0.97,
+              "q": 0.7
+            },
+            {
+              "hz": 1000,
+              "gain": 0.18,
+              "q": 0.7
+            },
+            {
+              "hz": 1500,
+              "gain": -0.14,
+              "q": 0.7
+            },
+            {
+              "hz": 3000,
+              "gain": -1.09,
+              "q": 0.7
+            },
+            {
+              "hz": 4000,
+              "gain": -1.35,
+              "q": 0.7
+            },
+            {
+              "hz": 6000,
+              "gain": -0.2,
+              "q": 0.7
+            },
+            {
+              "hz": 8000,
+              "gain": 1.77,
+              "q": 0.7
+            },
+            {
+              "hz": 15000,
+              "gain": -0.89,
+              "q": 0.7
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "mobile-focal-bathys",
+      "name": "劲浪Focal Bathys",
+      "eq": [
+        {
+          "hz": 30,
+          "gain": 4,
+          "q": 1
+        },
+        {
+          "hz": 60,
+          "gain": 3.6,
+          "q": 2
+        },
+        {
+          "hz": 180,
+          "gain": 1.7,
+          "q": 2
+        },
+        {
+          "hz": 450,
+          "gain": 0.9,
+          "q": 2
+        },
+        {
+          "hz": 800,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 1000,
+          "gain": 1.1,
+          "q": 2
+        },
+        {
+          "hz": 1500,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 3000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 4000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 6000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 8000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 15000,
+          "gain": 0,
+          "q": 2
+        }
+      ],
+      "mode": "custom",
+      "amount": 0.18,
+      "spatial": {
+        "width": -0.18217107362267893,
+        "room": 0.14553321342559644,
+        "itdMs": 0,
+        "ild": [
+          0,
+          0,
+          0
+        ],
+        "reflectionDelayMs": 17.4765625,
+        "reflectionGain": 0.02273933155183311,
+        "crossfeed": 0.4857895296604771,
+        "crossfeedDelayMs": 0.33,
+        "headShadowHz": 2200,
+        "sideGainDb": 0,
+        "hrtf": {
+          "enabled": true,
+          "preset": "sadie-ii-d2-kemar",
+          "path": "",
+          "name": "SADIE II KEMAR",
+          "azimuthDeg": 30,
+          "elevationDeg": 0,
+          "mix": 0.85,
+          "compensation": [
+            {
+              "hz": 30,
+              "gain": 0.02,
+              "q": 0.7
+            },
+            {
+              "hz": 60,
+              "gain": 0.07,
+              "q": 0.7
+            },
+            {
+              "hz": 180,
+              "gain": 0.14,
+              "q": 0.7
+            },
+            {
+              "hz": 450,
+              "gain": -0.1,
+              "q": 0.7
+            },
+            {
+              "hz": 800,
+              "gain": 0.66,
+              "q": 0.7
+            },
+            {
+              "hz": 1000,
+              "gain": 0.1,
+              "q": 0.7
+            },
+            {
+              "hz": 1500,
+              "gain": 1.21,
+              "q": 0.7
+            },
+            {
+              "hz": 3000,
+              "gain": -1.26,
+              "q": 0.7
+            },
+            {
+              "hz": 4000,
+              "gain": -0.39,
+              "q": 0.7
+            },
+            {
+              "hz": 6000,
+              "gain": -0.2,
+              "q": 0.7
+            },
+            {
+              "hz": 8000,
+              "gain": -0.33,
+              "q": 0.7
+            },
+            {
+              "hz": 15000,
+              "gain": -0.26,
+              "q": 0.7
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "mobile-hd800s",
+      "name": "森海旗舰HD800S",
+      "eq": [
+        {
+          "hz": 30,
+          "gain": -0.2,
+          "q": 2
+        },
+        {
+          "hz": 60,
+          "gain": -0.5,
+          "q": 2
+        },
+        {
+          "hz": 180,
+          "gain": 2,
+          "q": 2
+        },
+        {
+          "hz": 450,
+          "gain": 2.2,
+          "q": 2
+        },
+        {
+          "hz": 800,
+          "gain": 0.8,
+          "q": 2
+        },
+        {
+          "hz": 1000,
+          "gain": 0.5,
+          "q": 2
+        },
+        {
+          "hz": 1500,
+          "gain": -0.4,
+          "q": 2
+        },
+        {
+          "hz": 3000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 4000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 6000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 8000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 15000,
+          "gain": 0,
+          "q": 2
+        }
+      ],
+      "mode": "custom",
+      "amount": 0.67,
+      "spatial": {
+        "width": 0.6731912813185263,
+        "room": 0,
+        "itdMs": 0,
+        "ild": [
+          0,
+          0,
+          0
+        ],
+        "reflectionDelayMs": 16.27916666666667,
+        "reflectionGain": 0.017596966730753394,
+        "crossfeed": 0,
+        "crossfeedDelayMs": 0.33,
+        "headShadowHz": 2200,
+        "sideGainDb": 0,
+        "hrtf": {
+          "enabled": true,
+          "preset": "sadie-ii-d1-ku100",
+          "path": "",
+          "name": "SADIE II KU100",
+          "azimuthDeg": 30,
+          "elevationDeg": 0,
+          "mix": 0.85,
+          "compensation": [
+            {
+              "hz": 30,
+              "gain": -0.15,
+              "q": 0.7
+            },
+            {
+              "hz": 60,
+              "gain": -0.12,
+              "q": 0.7
+            },
+            {
+              "hz": 180,
+              "gain": -0.06,
+              "q": 0.7
+            },
+            {
+              "hz": 450,
+              "gain": 0.14,
+              "q": 0.7
+            },
+            {
+              "hz": 800,
+              "gain": 0.97,
+              "q": 0.7
+            },
+            {
+              "hz": 1000,
+              "gain": 0.18,
+              "q": 0.7
+            },
+            {
+              "hz": 1500,
+              "gain": -0.14,
+              "q": 0.7
+            },
+            {
+              "hz": 3000,
+              "gain": -1.09,
+              "q": 0.7
+            },
+            {
+              "hz": 4000,
+              "gain": -1.35,
+              "q": 0.7
+            },
+            {
+              "hz": 6000,
+              "gain": -0.2,
+              "q": 0.7
+            },
+            {
+              "hz": 8000,
+              "gain": 1.77,
+              "q": 0.7
+            },
+            {
+              "hz": 15000,
+              "gain": -0.89,
+              "q": 0.7
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "mobile-original",
+      "name": "原声",
+      "eq": [
+        {
+          "hz": 30,
+          "gain": -0.8,
+          "q": 2
+        },
+        {
+          "hz": 60,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 180,
+          "gain": -0.2,
+          "q": 2
+        },
+        {
+          "hz": 450,
+          "gain": 0.1,
+          "q": 2
+        },
+        {
+          "hz": 800,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 1000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 1500,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 3000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 4000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 6000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 8000,
+          "gain": 0,
+          "q": 2
+        },
+        {
+          "hz": 15000,
+          "gain": 0,
+          "q": 2
+        }
+      ],
+      "mode": "custom",
+      "amount": 0,
+      "spatial": {
+        "width": 0,
+        "room": 0.6648652330049076,
+        "itdMs": -0.00512152777777777,
+        "ild": [
+          -0.3146217273391983,
+          -1.0483666137762004,
+          -1.175212492730693
+        ],
+        "reflectionDelayMs": 17.40616319444444,
+        "reflectionGain": 0,
+        "crossfeed": 0.12,
+        "crossfeedDelayMs": 0.33,
+        "headShadowHz": 2200,
+        "sideGainDb": 0,
+        "hrtf": {
+          "enabled": false,
+          "preset": "",
+          "path": "",
+          "name": "",
+          "azimuthDeg": 30,
+          "elevationDeg": 0,
+          "mix": 0.85,
+          "compensation": [
+            {
+              "hz": 30,
+              "gain": 0,
+              "q": 2
+            },
+            {
+              "hz": 60,
+              "gain": 0,
+              "q": 2
+            },
+            {
+              "hz": 180,
+              "gain": 0,
+              "q": 2
+            },
+            {
+              "hz": 450,
+              "gain": 0,
+              "q": 2
+            },
+            {
+              "hz": 800,
+              "gain": 0,
+              "q": 2
+            },
+            {
+              "hz": 1000,
+              "gain": 0,
+              "q": 2
+            },
+            {
+              "hz": 1500,
+              "gain": 0,
+              "q": 2
+            },
+            {
+              "hz": 3000,
+              "gain": 0,
+              "q": 2
+            },
+            {
+              "hz": 4000,
+              "gain": 0,
+              "q": 2
+            },
+            {
+              "hz": 6000,
+              "gain": 0,
+              "q": 2
+            },
+            {
+              "hz": 8000,
+              "gain": 0,
+              "q": 2
+            },
+            {
+              "hz": 15000,
+              "gain": 0,
+              "q": 2
+            }
+          ]
+        }
+      }
+    }
+  ];
+
   const mobileDefaults = {
     onboarded: true,
     active: 'mobile-dao2',
-    profiles: [{
-      id: 'mobile-dao2',
-      name: '大奥2',
-      eq: [
-        { hz: 30, gain: -1.2, q: 2 }, { hz: 60, gain: -0.8, q: 2 },
-        { hz: 180, gain: 1.3, q: 2 }, { hz: 450, gain: 1.9, q: 2 },
-        { hz: 800, gain: 0, q: 2 }, { hz: 1000, gain: 0, q: 2 },
-        { hz: 1500, gain: 0, q: 2 }, { hz: 3000, gain: 0, q: 2 },
-        { hz: 4000, gain: 0, q: 2 }, { hz: 6000, gain: 0, q: 2 },
-        { hz: 8000, gain: 0, q: 2 }, { hz: 15000, gain: 0, q: 2 },
-      ],
-      mode: 'custom',
-      amount: 0.25,
-      spatial: {
-        width: -0.2163076487, room: 0.2546505211, itdMs: 0.0020833333,
-        ild: [-0.6330860794, -1.1444025532, -0.8121986611],
-        reflectionDelayMs: 16.9604166667, reflectionGain: 0,
-        crossfeed: 0.5768203965, crossfeedDelayMs: 0.33, headShadowHz: 2200,
-        sideGainDb: -0.4326152974,
-        hrtf: { enabled: true, preset: 'sadie-ii-d1-ku100', path: 'assets/hrtf/ku100.json', name: 'SADIE II KU100', azimuthDeg: 30, elevationDeg: 0, mix: 0.85 },
-      },
-    }],
+    profiles: mobileProfiles,
     balanceVersion: 4,
     hearingVersion: 4,
     balance: [0, 0, 0, 0, 0, 0],
