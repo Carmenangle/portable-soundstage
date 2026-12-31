@@ -72,7 +72,7 @@ function applyGuideSample(sample) {
 try {
   const loaded = await window.desktop.loadSettings();
   settings = normalizeSettings(loaded);
-  if (loaded?.balanceVersion !== 4 || loaded?.hearingVersion !== 4) void window.desktop.saveSettings(settings);
+  if (loaded?.balanceVersion !== 4 || loaded?.hearingVersion !== 4 || loaded?.presetPackVersion !== 2) void window.desktop.saveSettings(settings);
 } catch {
   settings = normalizeSettings();
   showNotice('读取设置失败，已加载默认方案');

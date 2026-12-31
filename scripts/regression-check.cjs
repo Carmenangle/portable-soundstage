@@ -92,6 +92,14 @@ function readWavHeader(filename) {
   assert(defaults.balance.every((value) => value === 0) && defaults.hearing.every((value) => value === 0)
     && defaults.hearingByEar.flat().every((value) => value === 0), 'desktop default ear settings must be zero');
   for (const name of bundledPresets) assert(mobileBridge.includes(`"name": "${name}"`), `mobile bundled preset is missing: ${name}`);
+  const migrated = normalizeSettings({
+    profiles: [{ id: 'mobile-dao2', name: '大奥2', eq: [], mode: 'custom', spatial: {} }],
+    presetPackVersion: 1,
+  });
+  assert(bundledPresets.every((name) => migrated.profiles.some((item) => item.name === name)), 'legacy settings migration must restore bundled presets');
+  assert(migrated.balance.every((value) => value === 0) && migrated.hearingByEar.flat().every((value) => value === 0), 'migrated ear settings must be zero');
+  const removed = normalizeSettings({ ...migrated, profiles: migrated.profiles.filter((item) => item.name !== '大奥1') });
+  assert(!removed.profiles.some((item) => item.name === '大奥1'), 'removed preset must stay removed after migration');
 
   const hrtfData = await import('../hrtf.cjs').then(({ loadSofa }) => loadSofa(path.resolve('assets/default-hrtf.sofa'), 30, 0));
   assert(hrtfData.compensation?.length === 12, 'HRTF compensation bands missing');

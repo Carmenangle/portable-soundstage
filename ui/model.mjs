@@ -1007,6 +1007,11 @@ export function normalizeSettings(input = {}) {
     });
   }
   if (!profiles.length) profiles.push(...defaultProfiles());
+  else if (!(Number(input.presetPackVersion) >= 2)) {
+    for (const bundled of defaultProfiles()) {
+      if (!profiles.some((profile) => profile.name === bundled.name)) profiles.push(structuredClone(bundled));
+    }
+  }
   const oldBalance = Array.isArray(input.balance) ? input.balance : [];
   const balance = input.balanceVersion >= 4 && oldBalance.length >= 6
     ? oldBalance : [oldBalance[0], 0, oldBalance[1], 0, oldBalance[2], 0];
@@ -1032,5 +1037,6 @@ export function normalizeSettings(input = {}) {
     volume: bounded(input.volume, 0, 1, 0.55),
     systemEnabled: input.systemEnabled === true,
     eqVersion: 2,
+    presetPackVersion: 2,
   };
 }
